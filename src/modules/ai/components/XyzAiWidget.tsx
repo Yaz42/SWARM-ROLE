@@ -24,6 +24,7 @@ import { useResizablePanel, type Edge } from "@/shared/hooks/useResizablePanel";
 import { hapticTap } from "@shared/utils/haptics";
 
 import { XYZ_AI_OPEN_EVENT } from "../lib/events";
+import { PREMIUM_JOIN_URL } from "@/lib/site";
 export { XYZ_AI_OPEN_EVENT };
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -811,7 +812,7 @@ function LimitCard({ plan, limit }: { plan: string; limit: number }) {
         {isFree ? " Premium members get a much higher daily allowance." : ""}
       </p>
       {isFree && (
-        <Link href="/premium" className="btn-gold mt-2.5 inline-block px-4 py-1.5 text-xs">
+        <Link href={PREMIUM_JOIN_URL} target="_blank" rel="noopener noreferrer" className="btn-gold mt-2.5 inline-block px-4 py-1.5 text-xs">
           Upgrade to Premium
         </Link>
       )}

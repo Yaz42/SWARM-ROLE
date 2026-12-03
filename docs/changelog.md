@@ -5,6 +5,44 @@ changed, components changed, design improvements, performance improvements.
 
 ---
 
+## 2026-12-03 (198) — Premium dashboard: members-only /premium
+
+The owner-approved premium Overview, built on real data. (197 is the token PR, #451.)
+
+- **Members-only, invisible to everyone else.** `src/app/premium/layout.tsx` checks the
+  session on the server (`canOpenPremium`: Premium members and Super Admins) and calls
+  `notFound()` before any premium markup renders.
+  - A non-member gets a 404 byte-for-byte like any unknown URL: same `<title>`, no
+    premium class names, no loading label.
+  - Two leaks were found and closed while testing: the static `title: "Premium"`
+    (metadata is now gated), and a premium-styled `loading.tsx`, which Next ships before
+    the layout check finishes (it is now the site's generic `RouteSkeleton`).
+  - `noindex`, and removed from `sitemap.ts`.
+- **Real data only** (`src/modules/premium/lib/overview.ts`, one parallel round of queries).
+  - Covers streak and best streak, this week's learning days, Academy progress,
+    community XP, level, certificates, the next lesson to resume, live sessions with
+    attendance, and learning paths.
+  - Nothing a member has not done shows a number: empty states instead.
+  - Session times are pinned to IST on the server; the greeting's hour is read only
+    after hydration (`useHydrated`).
+- **Design** from the owner's references: `premium.css` (scoped to `.pm-root`), Inter via
+  `next/font` for this area only, and vector icons and chart (`PremiumIcons.tsx`).
+  - The art is 9 WebP files, under 120 KB in total.
+  - Desktop scales to fit one screen. Below 1280px the layout stacks; below 1024px the
+    sidebar becomes a slide-in drawer.
+  - Checked from 320px to 1440px in both themes with no horizontal overflow.
+- **Upgrade links no longer point at a page non-members cannot open.**
+  - `PREMIUM_JOIN_URL` (support Telegram) is used by the AI widget, Journal gate,
+    Challenges, Settings, the research lock and About.
+  - The navbar and footer resolve "Premium" per visitor via `premiumHref()`: members go
+    to `/premium`, everyone else to the join chat.
+- `/premium` added to the bottom-nav hidden routes (the dashboard has its own navigation).
+- **Route table:** `/premium` moves from static to dynamic. That is expected for a
+  personal, members-only page, and its traffic is limited to Premium members.
+- Tests: `premium-dashboard.test.ts` (17).
+
+---
+
 ## 2026-12-02 (196) — Security batch 3: reset timing, blocked DM edits, data retention, audit trail, sign out everywhere
 
 Risk IDs refer to the private security docs pack (1-security/02).

@@ -82,3 +82,16 @@ const RAIL_HREFS = new Set(["/", "/markets", "/points", "/news", "/academy", "/c
 
 export const railLinks = navLinks.filter((l) => RAIL_HREFS.has(l.href));
 export const moreLinks = navLinks.filter((l) => !RAIL_HREFS.has(l.href));
+
+/**
+ * /premium is members-only and 404s for everyone else, so an "Upgrade" or
+ * "Premium" link must never point a non-member at it. Joining is handled one
+ * to one on Telegram for now (payments included), so that is where those links
+ * go until an onboarding flow exists.
+ */
+export const PREMIUM_JOIN_URL = site.support.telegramUrl;
+
+/** Where "Premium" should take this visitor: the dashboard for members, the join chat for everyone else. */
+export function premiumHref(membership?: string | null): string {
+  return membership === "Premium" ? "/premium" : PREMIUM_JOIN_URL;
+}

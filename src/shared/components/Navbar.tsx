@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
 import { Menu, X, LayoutDashboard, User, Settings, LogOut, ChevronDown, Search, MessageCircle, NotebookPen, SlidersHorizontal } from "lucide-react";
 import { openCustomize } from "@shared/utils/site-prefs";
-import { navLinks, railLinks, moreLinks } from "@/lib/site";
+import { navLinks, railLinks, moreLinks, premiumHref } from "@/lib/site";
 import { XYZ_CMDK_EVENT } from "@/lib/command-search";
 import { XYZ_AI_OPEN_EVENT } from "@modules/ai/lib/events";
 import { RobotIcon } from "@/components/RobotIcon";
@@ -249,7 +249,7 @@ export function Navbar() {
                   {moreLinks.map((l) => (
                     <Link
                       key={l.href}
-                      href={l.href}
+                      href={l.href === "/premium" ? premiumHref(user?.membership) : l.href}
                       prefetch={false}
                       role="menuitem"
                       onClick={() => setMore(false)}
@@ -426,7 +426,7 @@ export function Navbar() {
             {navLinks.map((l) => (
               <Link
                 key={l.href}
-                href={l.href}
+                href={l.href === "/premium" ? premiumHref(user?.membership) : l.href}
                 prefetch={false}
                 onClick={closeMenu}
                 aria-current={isActive(l.href) ? "page" : undefined}
