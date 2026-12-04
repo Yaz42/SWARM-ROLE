@@ -52,7 +52,21 @@ changed, components changed, design improvements, performance improvements.
     in CSV.
   - **Safety notice** on the page, by the submit button and after sending: only **@AneQueM**
     contacts applicants personally; verify the username and never pay anyone else.
-- Tests: `premium-dashboard.test.ts` grows to 39.
+- **Uploadable hero banner** (Admin → Premium, `premium:manage`). Staff upload a light and a
+  dark image for the "Learn · Research · Trade · Earn" hero.
+  - The upload goes through the shared `uploadImage` (type sniffing, 5 MB cap, metadata
+    stripping), is audited, and goes live through a cache tag. "Reset" restores the
+    built-in art.
+  - The image covers the card, anchored right, with a theme-coloured fade on the left for
+    the headline.
+  - Spec shown in the uploader: **2400 × 600 px (4:1), under 700 KB, main art in the right
+    45%**.
+- **Waitlist-period extras go away when onboarding starts** (tied to the 31 Dec deadline,
+  owner's marks): the sidebar promo card, Learning Paths, Quick Access and the XYZ Labs card.
+  - After that, cards keep their reference heights rather than stretching.
+  - Simulated with the deadline moved into the past: everything hidden, nothing clipped at
+    1440, 1366 and 390 px, and the waitlist says "Applications are closed".
+- Tests: `premium-dashboard.test.ts` grows to 44.
 
 ---
 

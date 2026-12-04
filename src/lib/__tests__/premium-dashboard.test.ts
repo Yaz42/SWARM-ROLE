@@ -16,7 +16,7 @@ const walk = (dir: string): string[] =>
   });
 // The members-only app. PremiumLock and PremiumBadge also live in the module
 // but are PUBLIC-site components (the research paywall, the name badge).
-const SITE_PARTS = /PremiumLock|PremiumBadge|WaitlistAdmin|modules\/premium\/index\.ts/;
+const SITE_PARTS = /PremiumLock|PremiumBadge|WaitlistAdmin|PremiumBannerAdmin|modules\/premium\/index\.ts/;
 const premiumFiles = [...walk("src/app/premium"), ...walk("src/modules/premium")].filter((f) => /\.tsx?$/.test(f) && !SITE_PARTS.test(f));
 
 describe("who can open /premium", () => {
@@ -308,5 +308,40 @@ describe("this batch: deadline, pricing, and who contacts applicants", () => {
   it("stores 'about yourself' and the plan, and exports them", () => {
     expect(read("prisma/schema.prisma")).toMatch(/model PremiumWaitlist \{[\s\S]*?about\s+String[\s\S]*?plan\s+String\?/);
     expect(read("src/app/api/admin/premium-waitlist/route.ts")).toMatch(/r\.about/);
+  });
+});
+
+import { BANNER_SPEC } from "@modules/premium/lib/banner";
+
+describe("hero banner upload (Admin → Premium)", () => {
+  it("documents the size to design for", () => {
+    expect([BANNER_SPEC.width, BANNER_SPEC.height, BANNER_SPEC.ratio]).toEqual([2400, 600, "4:1"]);
+  });
+  it("only premium:manage staff can change it, every handler rate limited and audited", () => {
+    const api = read("src/app/api/admin/premium-banner/route.ts");
+    expect(api.match(/requirePermission\("premium:manage"\)/g)?.length).toBe(3);
+    expect(api.match(/if \(!success\) return/g)?.length).toBe(3);
+    expect(api).toMatch(/uploadImage\(/); // shared type sniffing, 5 MB cap, metadata stripping
+    expect(api).toMatch(/recordAudit\(actor, "premium\.banner\.upload"/);
+    expect(api).toMatch(/revalidateTag\(BANNER_TAG/);
+  });
+  it("members see the uploaded image, otherwise the built-in art", () => {
+    const ui = read("src/modules/premium/components/PremiumOverview.tsx");
+    expect(ui).toMatch(/banner\.light \?/);
+    expect(ui).toMatch(/banner\.dark \?/);
+    expect(ui).toMatch(/hero-light\.webp/);
+  });
+});
+
+describe("waitlist-period extras go away once onboarding starts", () => {
+  it("is tied to the waitlist deadline", () => {
+    expect(read("src/modules/premium/lib/overview.ts")).toMatch(/onboarded: !isWaitlistOpen\(Date\.now\(\)\)/);
+  });
+  it("hides the promo card, Learning Paths, Quick Access and the Labs card", () => {
+    const ui = read("src/modules/premium/components/PremiumOverview.tsx");
+    expect(ui).toMatch(/\{!onboarded && \(\s*<div className="pm-row pm-row-2">/);
+    expect(ui).toMatch(/\{!onboarded && \(\s*<section className="pm-labs/);
+    expect(read("src/modules/premium/components/PremiumShell.tsx")).toMatch(/\{!data\.onboarded && \(/);
+    expect(read("src/app/premium/premium.css")).toMatch(/\.pm-onboarded \.pm-col \{/);
   });
 });

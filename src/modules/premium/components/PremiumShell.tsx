@@ -1,13 +1,40 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- decorative art is pre-sized WebP in /public/premium; next/image would add Vercel transfer for no gain (cost-check trap 3). */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  Home, GraduationCap, Users, Radio, ChartNoAxesColumnIncreasing, Gem, Gift, FlaskConical, MessageSquare,
-  Search, Bell, CalendarDays, ChevronDown, Settings, Crown, Check, Menu, X, Sun, Moon, LogOut, CornerDownLeft,
+  Home,
+  GraduationCap,
+  Users,
+  Radio,
+  ChartNoAxesColumnIncreasing,
+  Gem,
+  Gift,
+  FlaskConical,
+  MessageSquare,
+  Search,
+  Bell,
+  CalendarDays,
+  ChevronDown,
+  Settings,
+  Crown,
+  Check,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  LogOut,
+  CornerDownLeft,
 } from "lucide-react";
 import { useHydrated } from "@shared/hooks/useClientFlag";
 import type { PremiumShellData } from "../lib/overview";
@@ -18,14 +45,33 @@ import { Icon3D } from "./Icon3D";
 import { InstallMenuItem } from "./InstallApp";
 
 const NAV_ICON: Record<string, React.ElementType> = {
-  academy: GraduationCap, community: Users, live: Radio, research: ChartNoAxesColumnIncreasing, airdrops: Gem,
-  rewards: Gift, labs: FlaskConical, feedback: MessageSquare, members: Users,
+  academy: GraduationCap,
+  community: Users,
+  live: Radio,
+  research: ChartNoAxesColumnIncreasing,
+  airdrops: Gem,
+  rewards: Gift,
+  labs: FlaskConical,
+  feedback: MessageSquare,
+  members: Users,
 };
 
-export function Avatar({ name, image, className = "" }: { name: string; image: string | null; className?: string }) {
+export function Avatar({
+  name,
+  image,
+  className = "",
+}: {
+  name: string;
+  image: string | null;
+  className?: string;
+}) {
   return (
     <span className={`pm-avatar ${className}`}>
-      {image ? <img src={image} alt="" /> : <b>{name.slice(0, 1).toUpperCase()}</b>}
+      {image ? (
+        <img src={image} alt="" />
+      ) : (
+        <b>{name.slice(0, 1).toUpperCase()}</b>
+      )}
     </span>
   );
 }
@@ -33,7 +79,9 @@ export function Avatar({ name, image, className = "" }: { name: string; image: s
 function useIsDark() {
   const hydrated = useHydrated();
   const [, setFlip] = useState(0);
-  const dark = hydrated ? document.documentElement.classList.contains("dark") : true;
+  const dark = hydrated
+    ? document.documentElement.classList.contains("dark")
+    : true;
   const toggle = useCallback(() => {
     const next = document.documentElement.classList.toggle("dark");
     try {
@@ -82,7 +130,17 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 // ── Sidebar ────────────────────────────────────────────────────────────────
-function Sidebar({ data, open, onClose, pathname }: { data: PremiumShellData; open: boolean; onClose: () => void; pathname: string }) {
+function Sidebar({
+  data,
+  open,
+  onClose,
+  pathname,
+}: {
+  data: PremiumShellData;
+  open: boolean;
+  onClose: () => void;
+  pathname: string;
+}) {
   const [academyOpen, setAcademyOpen] = useState(false);
   const liveNow = data.sessions.some((s) => s.live);
   const item = (s: PremiumSection) => {
@@ -91,17 +149,26 @@ function Sidebar({ data, open, onClose, pathname }: { data: PremiumShellData; op
     const active = pathname === href;
     return (
       <div key={s.slug} className="pm-nav-row">
-        <Link href={href} onClick={onClose} className={`pm-nav-item${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
+        <Link
+          href={href}
+          onClick={onClose}
+          className={`pm-nav-item${active ? " is-active" : ""}`}
+          aria-current={active ? "page" : undefined}
+        >
           <Icon className="pm-nav-icon" strokeWidth={1.8} />
           <span className="flex-1">{s.label}</span>
-          {s.badge === "live" && liveNow && <span className="pm-nav-dot" title="Live now" />}
+          {s.badge === "live" && liveNow && (
+            <span className="pm-nav-dot" title="Live now" />
+          )}
           {s.badge === "new" && <span className="pm-nav-new">New</span>}
         </Link>
         {s.slug === "academy" && data.paths.length > 0 && (
           <button
             type="button"
             className={`pm-nav-chev${academyOpen ? " is-open" : ""}`}
-            aria-label={academyOpen ? "Hide learning paths" : "Show learning paths"}
+            aria-label={
+              academyOpen ? "Hide learning paths" : "Show learning paths"
+            }
             aria-expanded={academyOpen}
             onClick={() => setAcademyOpen((v) => !v)}
           >
@@ -111,7 +178,9 @@ function Sidebar({ data, open, onClose, pathname }: { data: PremiumShellData; op
         {s.slug === "academy" && academyOpen && (
           <div className="pm-subnav">
             {data.paths.map((p) => (
-              <Link key={p.slug} href={href} onClick={onClose}>{p.title}</Link>
+              <Link key={p.slug} href={href} onClick={onClose}>
+                {p.title}
+              </Link>
             ))}
           </div>
         )}
@@ -120,59 +189,161 @@ function Sidebar({ data, open, onClose, pathname }: { data: PremiumShellData; op
   };
 
   return (
-    <aside className={`pm-side${open ? " pm-side-open" : ""}`} aria-label="Premium navigation">
+    <aside
+      className={`pm-side${open ? " pm-side-open" : ""}`}
+      aria-label="Premium navigation"
+    >
       <div className="pm-brand">
         <img src="/logo.png" alt="XYZ Crypto" className="pm-brand-logo" />
         <div className="flex-1">
           <div className="pm-brand-name">XYZ Crypto</div>
-          <div className="pm-brand-sub">PREMIUM <Crown className="h-[1.375rem] w-[1.375rem]" fill="currentColor" strokeWidth={1.5} /></div>
+          <div className="pm-brand-sub">
+            PREMIUM{" "}
+            <Crown
+              className="h-[1.375rem] w-[1.375rem]"
+              fill="currentColor"
+              strokeWidth={1.5}
+            />
+          </div>
         </div>
-        <button type="button" className="pm-drawer-close" onClick={onClose} aria-label="Close menu"><X /></button>
+        <button
+          type="button"
+          className="pm-drawer-close"
+          onClick={onClose}
+          aria-label="Close menu"
+        >
+          <X />
+        </button>
       </div>
 
       <nav className="pm-nav">
-        <Link href="/premium" onClick={onClose} className={`pm-nav-item${pathname === "/premium" ? " is-active" : ""}`} aria-current={pathname === "/premium" ? "page" : undefined}>
+        <Link
+          href="/premium"
+          onClick={onClose}
+          className={`pm-nav-item${pathname === "/premium" ? " is-active" : ""}`}
+          aria-current={pathname === "/premium" ? "page" : undefined}
+        >
           <Home className="pm-nav-icon" strokeWidth={1.8} />
           <span className="flex-1">Overview</span>
         </Link>
         {SECTIONS.map(item)}
       </nav>
 
-      <img src="/premium/swoosh-light.webp" alt="" className="pm-only-light pm-swoosh" />
-      <div className="pm-promo">
-        <div className="pm-promo-title"><Crown className="h-7 w-7" fill="currentColor" strokeWidth={1.5} /> XYZ Premium</div>
-        <ul className="pm-only-light-block">
-          {["Full Academy Access", "Exclusive Rewards", "Early Product Access", "Partner Benefits"].map((t) => (
-            <li key={t}><Check className="pm-promo-check" strokeWidth={3.4} />{t}</li>
-          ))}
-        </ul>
-        <p className="pm-only-dark-block pm-promo-text">Full access to Academy, Research, Rewards, Early Access and more.</p>
-        <img src="/premium/promo-light.webp" alt="" className="pm-only-light pm-promo-img" />
-        <svg viewBox="0 0 260 80" preserveAspectRatio="none" className="pm-promo-mtn" aria-hidden>
-          <defs>
-            <linearGradient id="pmGoldA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b8" /><stop offset=".45" stopColor="#f2bf45" /><stop offset="1" stopColor="#9a6410" /></linearGradient>
-            <linearGradient id="pmGoldB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a0" /><stop offset="1" stopColor="#b77a14" /></linearGradient>
-          </defs>
-          <path d="M0 80 L60 66 L120 58 L170 40 L205 12 L232 34 L260 26 L260 80Z" fill="url(#pmGoldA)" opacity=".55" />
-          <path d="M40 80 L110 64 L170 52 L205 12 L220 46 L260 40 L260 80Z" fill="url(#pmGoldB)" opacity=".8" />
-          <path d="M0 74 C 60 70, 130 62, 205 14" stroke="#ffe6a0" strokeWidth="1.2" fill="none" opacity=".9" />
-        </svg>
-      </div>
+      {!data.onboarded && (
+        <>
+          <img
+            src="/premium/swoosh-light.webp"
+            alt=""
+            className="pm-only-light pm-swoosh"
+          />
+          <div className="pm-promo">
+            <div className="pm-promo-title">
+              <Crown
+                className="h-7 w-7"
+                fill="currentColor"
+                strokeWidth={1.5}
+              />{" "}
+              XYZ Premium
+            </div>
+            <ul className="pm-only-light-block">
+              {[
+                "Full Academy Access",
+                "Exclusive Rewards",
+                "Early Product Access",
+                "Partner Benefits",
+              ].map((t) => (
+                <li key={t}>
+                  <Check className="pm-promo-check" strokeWidth={3.4} />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <p className="pm-only-dark-block pm-promo-text">
+              Full access to Academy, Research, Rewards, Early Access and more.
+            </p>
+            <img
+              src="/premium/promo-light.webp"
+              alt=""
+              className="pm-only-light pm-promo-img"
+            />
+            <svg
+              viewBox="0 0 260 80"
+              preserveAspectRatio="none"
+              className="pm-promo-mtn"
+              aria-hidden
+            >
+              <defs>
+                <linearGradient id="pmGoldA" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#fff2b8" />
+                  <stop offset=".45" stopColor="#f2bf45" />
+                  <stop offset="1" stopColor="#9a6410" />
+                </linearGradient>
+                <linearGradient id="pmGoldB" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffe9a0" />
+                  <stop offset="1" stopColor="#b77a14" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 80 L60 66 L120 58 L170 40 L205 12 L232 34 L260 26 L260 80Z"
+                fill="url(#pmGoldA)"
+                opacity=".55"
+              />
+              <path
+                d="M40 80 L110 64 L170 52 L205 12 L220 46 L260 40 L260 80Z"
+                fill="url(#pmGoldB)"
+                opacity=".8"
+              />
+              <path
+                d="M0 74 C 60 70, 130 62, 205 14"
+                stroke="#ffe6a0"
+                strokeWidth="1.2"
+                fill="none"
+                opacity=".9"
+              />
+            </svg>
+          </div>
+        </>
+      )}
 
       <div className="pm-me">
-        <span className="pm-me-avatar"><Avatar name={data.user.name} image={data.user.image} className="h-full w-full" /><i /></span>
+        <span className="pm-me-avatar">
+          <Avatar
+            name={data.user.name}
+            image={data.user.image}
+            className="h-full w-full"
+          />
+          <i />
+        </span>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="pm-me-name truncate">{data.user.firstName}</div>
-          <div className="pm-me-role">{data.user.membership === "Premium" ? "Premium Member" : "Super Admin"} <Crown className="h-4 w-4 text-[#e8b23a]" fill="currentColor" /></div>
+          <div className="pm-me-role">
+            {data.user.membership === "Premium"
+              ? "Premium Member"
+              : "Super Admin"}{" "}
+            <Crown className="h-4 w-4 text-[#e8b23a]" fill="currentColor" />
+          </div>
         </div>
-        <Link href="/premium/settings" onClick={onClose} aria-label="Settings" className="pm-me-settings"><Settings className="h-[1.625rem] w-[1.625rem]" strokeWidth={1.8} /></Link>
+        <Link
+          href="/premium/settings"
+          onClick={onClose}
+          aria-label="Settings"
+          className="pm-me-settings"
+        >
+          <Settings className="h-[1.625rem] w-[1.625rem]" strokeWidth={1.8} />
+        </Link>
       </div>
     </aside>
   );
 }
 
 // ── Header pieces ─────────────────────────────────────────────────────────
-function Greeting({ firstName, title }: { firstName: string; title: string | null }) {
+function Greeting({
+  firstName,
+  title,
+}: {
+  firstName: string;
+  title: string | null;
+}) {
   // The reader's hour is a client-only signal: a neutral word through
   // hydration, the time-of-day greeting after (CLAUDE.md, #418).
   const hydrated = useHydrated();
@@ -191,7 +362,9 @@ function Greeting({ firstName, title }: { firstName: string; title: string | nul
   }
   return (
     <div className="pm-greet">
-      <h1>{word}, <span className="pm-gold-text">{firstName}</span> 👋</h1>
+      <h1>
+        {word}, <span className="pm-gold-text">{firstName}</span> 👋
+      </h1>
       <p>Welcome back to XYZ Crypto Premium.</p>
     </div>
   );
@@ -204,20 +377,35 @@ function Notifications({ data }: { data: PremiumShellData }) {
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss(open, close);
   // Time-dependent, so only computed once the client clock is known.
-  const notices: PremiumNotice[] = now ? buildNotices({ sessions: data.sessions, streak: data.streak, prefs, now }) : [];
+  const notices: PremiumNotice[] = now
+    ? buildNotices({ sessions: data.sessions, streak: data.streak, prefs, now })
+    : [];
   const unseen = notices.filter((n) => !prefs.seen.includes(n.id));
   const toggle = () => {
     setOpen((v) => !v);
-    if (!open && unseen.length) setPremiumPrefs((p) => ({ seen: [...p.seen, ...unseen.map((n) => n.id)] }));
+    if (!open && unseen.length)
+      setPremiumPrefs((p) => ({
+        seen: [...p.seen, ...unseen.map((n) => n.id)],
+      }));
   };
   return (
     <div className="pm-pop-wrap" ref={ref}>
-      <button type="button" className="pm-icon-btn" onClick={toggle} aria-label={`Notifications${unseen.length ? ` (${unseen.length} new)` : ""}`} aria-expanded={open}>
+      <button
+        type="button"
+        className="pm-icon-btn"
+        onClick={toggle}
+        aria-label={`Notifications${unseen.length ? ` (${unseen.length} new)` : ""}`}
+        aria-expanded={open}
+      >
         <Bell strokeWidth={1.9} />
         {unseen.length > 0 && <i />}
       </button>
       {open && (
-        <div className="pm-pop pm-notices" role="dialog" aria-label="Notifications">
+        <div
+          className="pm-pop pm-notices"
+          role="dialog"
+          aria-label="Notifications"
+        >
           <div className="pm-pop-head">Notifications</div>
           {notices.length === 0 ? (
             <p className="pm-pop-empty">You are all caught up.</p>
@@ -226,14 +414,39 @@ function Notifications({ data }: { data: PremiumShellData }) {
               {notices.map((n) => (
                 <li key={n.id}>
                   <Link href={n.href} onClick={close}>
-                    <Icon3D kind={n.kind === "streak" ? "flame" : n.kind === "reminder" ? "calendar" : "live"} tone={n.kind === "streak" ? "fire" : n.kind === "reminder" ? "green" : "gold"} className="pm-pop-icon" />
-                    <span><b>{n.title}</b><small>{n.body}</small></span>
+                    <Icon3D
+                      kind={
+                        n.kind === "streak"
+                          ? "flame"
+                          : n.kind === "reminder"
+                            ? "calendar"
+                            : "live"
+                      }
+                      tone={
+                        n.kind === "streak"
+                          ? "fire"
+                          : n.kind === "reminder"
+                            ? "green"
+                            : "gold"
+                      }
+                      className="pm-pop-icon"
+                    />
+                    <span>
+                      <b>{n.title}</b>
+                      <small>{n.body}</small>
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <Link href="/premium/settings#notifications" onClick={close} className="pm-pop-foot">Notification settings</Link>
+          <Link
+            href="/premium/settings#notifications"
+            onClick={close}
+            className="pm-pop-foot"
+          >
+            Notification settings
+          </Link>
         </div>
       )}
     </div>
@@ -247,20 +460,53 @@ function AccountMenu({ data }: { data: PremiumShellData }) {
   const { dark, toggle } = useIsDark();
   return (
     <div className="pm-pop-wrap" ref={ref}>
-      <button type="button" className="pm-top-account" onClick={() => setOpen((v) => !v)} aria-label="Account menu" aria-expanded={open}>
-        <span className="pm-top-me"><Avatar name={data.user.name} image={data.user.image} className="h-full w-full" /></span>
+      <button
+        type="button"
+        className="pm-top-account"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Account menu"
+        aria-expanded={open}
+      >
+        <span className="pm-top-me">
+          <Avatar
+            name={data.user.name}
+            image={data.user.image}
+            className="h-full w-full"
+          />
+        </span>
         <ChevronDown className="pm-top-chev" strokeWidth={2.4} />
       </button>
       {open && (
         <div className="pm-pop pm-menu" role="menu">
           <div className="pm-menu-who">
-            <Avatar name={data.user.name} image={data.user.image} className="pm-menu-avatar" />
-            <span><b>{data.user.name}</b><small>{data.user.membership === "Premium" ? "Premium Member" : "Super Admin"}</small></span>
+            <Avatar
+              name={data.user.name}
+              image={data.user.image}
+              className="pm-menu-avatar"
+            />
+            <span>
+              <b>{data.user.name}</b>
+              <small>
+                {data.user.membership === "Premium"
+                  ? "Premium Member"
+                  : "Super Admin"}
+              </small>
+            </span>
           </div>
-          <Link href="/premium/settings" role="menuitem" onClick={close}><Settings /> Settings</Link>
-          <button type="button" role="menuitem" onClick={toggle}>{dark ? <Sun /> : <Moon />} {dark ? "Light theme" : "Dark theme"}</button>
+          <Link href="/premium/settings" role="menuitem" onClick={close}>
+            <Settings /> Settings
+          </Link>
+          <button type="button" role="menuitem" onClick={toggle}>
+            {dark ? <Sun /> : <Moon />} {dark ? "Light theme" : "Dark theme"}
+          </button>
           <InstallMenuItem onDone={close} />
-          <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })}><LogOut /> Sign out</button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => signOut({ callbackUrl: "/" })}
+          >
+            <LogOut /> Sign out
+          </button>
         </div>
       )}
     </div>
@@ -268,22 +514,64 @@ function AccountMenu({ data }: { data: PremiumShellData }) {
 }
 
 // ── Search (⌘K) ────────────────────────────────────────────────────────────
-type SearchItem = { label: string; hint: string; href: string; icon: React.ReactNode };
+type SearchItem = {
+  label: string;
+  hint: string;
+  href: string;
+  icon: React.ReactNode;
+};
 
-function SearchDialog({ data, open, onClose }: { data: PremiumShellData; open: boolean; onClose: () => void }) {
+function SearchDialog({
+  data,
+  open,
+  onClose,
+}: {
+  data: PremiumShellData;
+  open: boolean;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const items = useMemo<SearchItem[]>(() => {
     const all: SearchItem[] = [
-      { label: "Overview", hint: "Dashboard", href: "/premium", icon: <Icon3D kind="home" tone="gold" className="pm-search-icon" /> },
-      ...SECTIONS.map((s) => ({ label: s.label, hint: s.title, href: sectionHref(s.slug), icon: <Icon3D kind={s.icon} tone={s.tone} className="pm-search-icon" /> })),
-      ...data.paths.map((p) => ({ label: p.title, hint: "Learning path", href: "/premium/academy", icon: <Icon3D kind="paths" tone="amber" className="pm-search-icon" /> })),
-      ...data.sessions.map((s) => ({ label: s.title, hint: s.live ? "Live now" : s.when, href: "/premium/live", icon: <Icon3D kind="live" tone="fire" className="pm-search-icon" /> })),
-      { label: "Settings", hint: "Profile, theme, notifications", href: "/premium/settings", icon: <Icon3D kind="settings" tone="slate" className="pm-search-icon" /> },
+      {
+        label: "Overview",
+        hint: "Dashboard",
+        href: "/premium",
+        icon: <Icon3D kind="home" tone="gold" className="pm-search-icon" />,
+      },
+      ...SECTIONS.map((s) => ({
+        label: s.label,
+        hint: s.title,
+        href: sectionHref(s.slug),
+        icon: <Icon3D kind={s.icon} tone={s.tone} className="pm-search-icon" />,
+      })),
+      ...data.paths.map((p) => ({
+        label: p.title,
+        hint: "Learning path",
+        href: "/premium/academy",
+        icon: <Icon3D kind="paths" tone="amber" className="pm-search-icon" />,
+      })),
+      ...data.sessions.map((s) => ({
+        label: s.title,
+        hint: s.live ? "Live now" : s.when,
+        href: "/premium/live",
+        icon: <Icon3D kind="live" tone="fire" className="pm-search-icon" />,
+      })),
+      {
+        label: "Settings",
+        hint: "Profile, theme, notifications",
+        href: "/premium/settings",
+        icon: (
+          <Icon3D kind="settings" tone="slate" className="pm-search-icon" />
+        ),
+      },
     ];
     const t = q.trim().toLowerCase();
-    return t ? all.filter((i) => `${i.label} ${i.hint}`.toLowerCase().includes(t)) : all;
+    return t
+      ? all.filter((i) => `${i.label} ${i.hint}`.toLowerCase().includes(t))
+      : all;
   }, [q, data]);
 
   if (!open) return null;
@@ -293,7 +581,13 @@ function SearchDialog({ data, open, onClose }: { data: PremiumShellData; open: b
     router.push(i.href);
   };
   return (
-    <div className="pm-search-layer" role="dialog" aria-modal="true" aria-label="Search Premium" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="pm-search-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search Premium"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="pm-search-box">
         <div className="pm-search-input">
           <Search strokeWidth={2.2} />
@@ -323,12 +617,22 @@ function SearchDialog({ data, open, onClose }: { data: PremiumShellData; open: b
           <kbd>Esc</kbd>
         </div>
         <ul className="pm-search-list">
-          {items.length === 0 && <li className="pm-search-none">Nothing matches “{q}”.</li>}
+          {items.length === 0 && (
+            <li className="pm-search-none">Nothing matches “{q}”.</li>
+          )}
           {items.map((i, n) => (
             <li key={`${i.href}:${i.label}`}>
-              <button type="button" className={n === active ? "is-active" : ""} onMouseEnter={() => setActive(n)} onClick={() => go(i)}>
+              <button
+                type="button"
+                className={n === active ? "is-active" : ""}
+                onMouseEnter={() => setActive(n)}
+                onClick={() => go(i)}
+              >
                 {i.icon}
-                <span><b>{i.label}</b><small>{i.hint}</small></span>
+                <span>
+                  <b>{i.label}</b>
+                  <small>{i.hint}</small>
+                </span>
                 {n === active && <CornerDownLeft className="pm-search-enter" />}
               </button>
             </li>
@@ -340,20 +644,32 @@ function SearchDialog({ data, open, onClose }: { data: PremiumShellData; open: b
 }
 
 // ── Shell ──────────────────────────────────────────────────────────────────
-export function PremiumShell({ data, children }: { data: PremiumShellData; children: React.ReactNode }) {
+export function PremiumShell({
+  data,
+  children,
+}: {
+  data: PremiumShellData;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname() || "/premium";
   const prefs = usePremiumPrefs();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const overview = pathname === "/premium";
   const section = SECTIONS.find((s) => pathname === sectionHref(s.slug));
-  const title = overview ? null : pathname.startsWith("/premium/settings") ? "Settings" : section?.label ?? "Premium";
+  const title = overview
+    ? null
+    : pathname.startsWith("/premium/settings")
+      ? "Settings"
+      : (section?.label ?? "Premium");
 
   // Premium's own ⌘K / Ctrl+K and "/" (the site palette stands down on /premium).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      const typing = /^(input|textarea|select)$/i.test(el?.tagName || "") || !!el?.isContentEditable;
+      const typing =
+        /^(input|textarea|select)$/i.test(el?.tagName || "") ||
+        !!el?.isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearch((v) => !v);
@@ -372,30 +688,76 @@ export function PremiumShell({ data, children }: { data: PremiumShellData; child
   }, []);
 
   return (
-    <div className="pm-root pm-page" data-motion={prefs.motion}>
-      <Sidebar data={data} open={menu} onClose={() => setMenu(false)} pathname={pathname} />
-      {menu && <button type="button" className="pm-scrim" aria-label="Close menu" onClick={() => setMenu(false)} />}
+    <div
+      className={`pm-root pm-page${data.onboarded ? " pm-onboarded" : ""}`}
+      data-motion={prefs.motion}
+    >
+      <Sidebar
+        data={data}
+        open={menu}
+        onClose={() => setMenu(false)}
+        pathname={pathname}
+      />
+      {menu && (
+        <button
+          type="button"
+          className="pm-scrim"
+          aria-label="Close menu"
+          onClick={() => setMenu(false)}
+        />
+      )}
 
       <div className={`pm-main${overview ? " pm-fit" : ""}`}>
         <header className="pm-top">
-          <button type="button" className="pm-menu-btn" onClick={() => setMenu(true)} aria-label="Open menu"><Menu /></button>
+          <button
+            type="button"
+            className="pm-menu-btn"
+            onClick={() => setMenu(true)}
+            aria-label="Open menu"
+          >
+            <Menu />
+          </button>
           <Greeting firstName={data.user.firstName} title={title} />
-          <button type="button" className="pm-search" onClick={() => setSearch(true)}>
+          <button
+            type="button"
+            className="pm-search"
+            onClick={() => setSearch(true)}
+          >
             <Search className="h-6 w-6" strokeWidth={2.2} />
             <span>Search lessons, discussions, projects, traders...</span>
             <kbd>⌘ K</kbd>
           </button>
-          <Link href="/premium/academy" className="pm-chip" title="Learning streak">
-            <Icon3D kind="flame" tone="fire" anim="flicker" className="pm-chip-icon" /> {data.streak.days} {data.streak.days === 1 ? "Day" : "Days"}
+          <Link
+            href="/premium/academy"
+            className="pm-chip"
+            title="Learning streak"
+          >
+            <Icon3D
+              kind="flame"
+              tone="fire"
+              anim="flicker"
+              className="pm-chip-icon"
+            />{" "}
+            {data.streak.days} {data.streak.days === 1 ? "Day" : "Days"}
           </Link>
           <Notifications data={data} />
-          <Link href="/premium/live" className="pm-icon-btn" aria-label="Live schedule"><CalendarDays strokeWidth={1.9} /></Link>
+          <Link
+            href="/premium/live"
+            className="pm-icon-btn"
+            aria-label="Live schedule"
+          >
+            <CalendarDays strokeWidth={1.9} />
+          </Link>
           <AccountMenu data={data} />
         </header>
         {children}
       </div>
 
-      <SearchDialog data={data} open={search} onClose={() => setSearch(false)} />
+      <SearchDialog
+        data={data}
+        open={search}
+        onClose={() => setSearch(false)}
+      />
     </div>
   );
 }

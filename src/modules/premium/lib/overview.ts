@@ -6,6 +6,8 @@ import { getSessionUser } from "@/lib/api";
 import { publicImageUrl } from "@/lib/utils";
 import { loadConfig } from "@modules/academy/lib/store";
 import { dayKey, levelFor } from "@modules/academy/lib/engine";
+import { isWaitlistOpen } from "./waitlist";
+import { BANNER_TAG } from "./banner";
 import {
   canOpenPremium, pickContinue, weekDays, weekDots, formatIst, dateTile,
   type CatalogLite, type ContinueLesson, type WeekDot,
@@ -57,6 +59,16 @@ const getSessions = unstable_cache(
   { revalidate: 60 }
 );
 
+/** Active hero images (Admin → Premium), shared by every member: cached until an upload or reset. */
+const getBanners = unstable_cache(
+  async () => {
+    const rows = await prisma.premiumBanner.findMany({ where: { active: true }, orderBy: { createdAt: "desc" }, select: { theme: true, imageUrl: true } });
+    return { light: rows.find((r) => r.theme === "light")?.imageUrl ?? null, dark: rows.find((r) => r.theme === "dark")?.imageUrl ?? null };
+  },
+  ["premium-banner-v1"],
+  { revalidate: 3600, tags: [BANNER_TAG] }
+);
+
 export type OverviewSession = {
   id: string;
   title: string;
@@ -99,16 +111,25 @@ export type PremiumShellData = {
   streak: { days: number; learnedToday: boolean };
   paths: { title: string; slug: string }[];
   sessions: OverviewSession[];
+  /** Hero images uploaded by staff; null means the built-in art. */
+  banner: { light: string | null; dark: string | null };
+  /**
+   * True once onboarding has started (the waitlist closed, 31 Dec 2026). The
+   * waitlist-period extras (sidebar promo card, Learning Paths, Quick Access,
+   * XYZ Labs card) are hidden from then on (owner, 2026-12-04).
+   */
+  onboarded: boolean;
 };
 
 export const getShellData = cache(async (userId: string, isSuperAdmin: boolean, membership: string): Promise<PremiumShellData> => {
   const failed: string[] = [];
   const today = dayKey(Date.now());
-  const [user, profile, catalog, sessions] = await Promise.all([
+  const [user, profile, catalog, sessions, banner] = await Promise.all([
     settle(prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, image: true, username: true } }), null, "user", failed),
     settle(prisma.academyProfile.findUnique({ where: { userId }, select: { streak: true, lastActiveDay: true } }), null, "profile", failed),
     settle(getCatalogLite(), [] as CatalogLite, "catalog", failed),
     settle(getSessions(), [] as SessionRow[], "sessions", failed),
+    settle(getBanners(), { light: null, dark: null }, "banner", failed),
   ]);
   const name = user?.name?.trim() || user?.email?.split("@")[0] || "Member";
   return {
@@ -123,6 +144,8 @@ export const getShellData = cache(async (userId: string, isSuperAdmin: boolean, 
     streak: { days: profile?.streak ?? 0, learnedToday: profile?.lastActiveDay === today },
     paths: catalog.slice(0, 4).map((c) => ({ title: c.title, slug: c.slug })),
     sessions: sessions.map(toSession),
+    banner,
+    onboarded: !isWaitlistOpen(Date.now()),
   };
 });
 

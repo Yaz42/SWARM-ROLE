@@ -14,6 +14,7 @@ import { WhatsNewManager } from "@/components/WhatsNewManager";
 import { useRealtime } from "@/lib/useRealtime";
 import { joinSharedChannel } from "@/lib/sharedChannel";
 import { WaitlistAdmin } from "@modules/premium/components/WaitlistAdmin";
+import { PremiumBannerAdmin } from "@modules/premium/components/PremiumBannerAdmin";
 
 type Viewer = { id: string; permissions: string[]; isSuperAdmin: boolean };
 
@@ -381,7 +382,12 @@ export function DashboardClient({
       </div>
 
       {tab === "overview" && <Overview stats={stats} online={online} health={health} />}
-      {tab === "premium" && <PremiumMembers initial={premiumMembers} realtime={realtime} />}
+      {tab === "premium" && (
+        <>
+          <PremiumBannerAdmin />
+          <PremiumMembers initial={premiumMembers} realtime={realtime} />
+        </>
+      )}
       {tab === "publish" && <PublishPanel />}
       {tab === "content" && <PostManager posts={posts} />}
       {tab === "moderation" && <ModerationPanel />}

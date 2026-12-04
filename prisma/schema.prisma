@@ -1538,3 +1538,17 @@ model PremiumWaitlist {
   @@index([status, createdAt])
   @@index([createdAt])
 }
+
+// The /premium hero image, uploaded by staff from Admin → Premium. One per theme
+// is active (the newest); older uploads stay as history. No active row means the
+// built-in art is shown.
+model PremiumBanner {
+  id           String   @id @default(cuid())
+  theme        String // light | dark
+  imageUrl     String
+  active       Boolean  @default(true)
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([theme, active, createdAt])
+}
