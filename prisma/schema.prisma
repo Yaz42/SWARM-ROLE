@@ -1526,6 +1526,8 @@ model PremiumWaitlist {
   experience String // beginner | intermediate | advanced | pro
   interests  String[] @default([])
   source     String?
+  about      String // "Tell us about yourself": experience, skills, background
+  plan       String? // preferred plan: quarter | year | lifetime
   reason     String?
   userId     String? // the site account, when the form was sent signed in
   status     String   @default("new") // new | contacted | approved | declined

@@ -35,7 +35,24 @@ changed, components changed, design improvements, performance improvements.
     Chrome/Edge/Android and Safari steps on iPhone.
   - The site's own install banner stands down on `/premium`, so the wrong app is never
     offered there.
-- Tests: `premium-dashboard.test.ts` grows to 34.
+- **Batch details on the waitlist** (owner, 2026-12-04):
+  - **Deadline:** applications close at the end of **31 December 2026** (IST), and onboarding
+    starts after. There is a days-left badge, computed on the server. The API answers
+    410 after the deadline, and the page switches to "Applications are closed".
+  - **"Premium is not for everyone":** this batch takes only 50 to 100 members, and every
+    application is discussed first.
+  - **What you get:** trading info and alpha (as before: Variational, Hyperliquid, Lighter),
+    early access to upcoming products (portfolio management, derivatives), Academy, and live
+    rooms and community.
+  - **Pricing:** 3 months $149, 1 year $499, lifetime discussed separately. A note explains
+    why it is paid: time, value and seriousness, with funds going to website development
+    and upcoming products.
+  - **New required fields:** "Tell us about yourself" (40 to 1500 characters: experience,
+    skills) and plan preference. Both are stored, shown in Admin → Waitlist and exported
+    in CSV.
+  - **Safety notice** on the page, by the submit button and after sending: only **@AneQueM**
+    contacts applicants personally; verify the username and never pay anyone else.
+- Tests: `premium-dashboard.test.ts` grows to 39.
 
 ---
 

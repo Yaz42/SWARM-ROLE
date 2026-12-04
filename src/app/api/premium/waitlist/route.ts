@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { ok, fail, handleError, getSessionUser } from "@/lib/api";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
-import { waitlistSchema } from "@modules/premium/lib/waitlist";
+import { waitlistSchema, isWaitlistOpen } from "@modules/premium/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,8 @@ export async function POST(req: Request) {
     const ip = clientIp(req);
     const { success } = await rateLimit("waitlistIp", ip);
     if (!success) return fail("Too many requests. Please try again later.", 429);
+
+    if (!isWaitlistOpen(Date.now())) return fail("Applications for this batch closed on 31 December. Onboarding has started.", 410);
 
     const parsed = waitlistSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the form.", 400);
@@ -31,6 +33,8 @@ export async function POST(req: Request) {
       experience: d.experience,
       interests: d.interests,
       source: d.source || null,
+      about: d.about,
+      plan: d.plan,
       reason: d.reason || null,
       ...(me ? { userId: me.id } : {}),
     };

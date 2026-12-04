@@ -3829,3 +3829,44 @@ select.pm-input { appearance: auto; }
 @media (display-mode: standalone) {
   .pm-main { padding-top: max(0.625rem, env(safe-area-inset-top)); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 }
+
+/* ═══ Waitlist: deadline, exclusivity, pricing, safety ═══ */
+.pm-w-deadline { display: inline-flex; align-items: center; gap: 0.6rem; margin-top: 1.5rem; padding: 0.55rem 0.95rem; border-radius: 999px; font-size: 0.9375rem;
+  background: color-mix(in srgb, #e8b23a 12%, var(--card)); border: 1px solid color-mix(in srgb, #e8b23a 45%, transparent); }
+.pm-w-deadline svg { width: 1.125rem; height: 1.125rem; color: var(--gold-text); flex-shrink: 0; }
+.pm-w-deadline em { font-style: normal; font-weight: 800; margin-left: 0.35rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: #e8b23a; color: #1c1305; white-space: nowrap; }
+.pm-w-deadline.is-closed { background: color-mix(in srgb, var(--ink) 6%, var(--card)); border-color: var(--card-border); }
+.pm-wait-hero h1 { margin-top: 1rem; }
+.pm-w-exclusive { display: flex; gap: 0.85rem; margin-top: 1.5rem; padding: 1rem 1.1rem; border-radius: 1rem;
+  background: linear-gradient(135deg, color-mix(in srgb, #9a5cff 14%, var(--card)), var(--card)); border: 1px solid color-mix(in srgb, #9a5cff 40%, transparent); }
+.pm-w-exclusive > svg { width: 1.5rem; height: 1.5rem; color: #9a5cff; flex-shrink: 0; margin-top: 0.1rem; }
+.pm-w-exclusive b { display: block; font-size: 1.0625rem; font-weight: 900; }
+.pm-w-exclusive span { display: block; margin-top: 0.2rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+.pm-w-section-title { display: flex; align-items: center; gap: 0.5rem; margin-top: 2rem; font-size: 1.125rem; font-weight: 900; letter-spacing: -0.02em; }
+.pm-w-section-title svg { width: 1.2rem; height: 1.2rem; color: var(--gold-text); }
+.pm-w-section-title + .pm-wait-perks { margin-top: 0.85rem; }
+.pm-w-plans { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.85rem; }
+@media (min-width: 640px) { .pm-w-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pm-w-plan { position: relative; display: grid; gap: 0.2rem; padding: 1.1rem 1rem; border-radius: 1rem; background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--card-shadow); }
+.pm-w-plan.is-featured { border: 1.5px solid #e8b23a; background: linear-gradient(180deg, color-mix(in srgb, #e8b23a 12%, var(--card)), var(--card)); }
+.pm-w-plan-tag { position: absolute; top: -0.65rem; right: 0.85rem; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase; background: #e8b23a; color: #1c1305; }
+.pm-w-plan-label { font-size: 0.875rem; font-weight: 700; color: var(--ink-3); }
+.pm-w-plan-price { font-size: 1.875rem; font-weight: 900; letter-spacing: -0.03em; }
+.pm-w-plan small { font-size: 0.8125rem; color: var(--ink-3); }
+.pm-w-why-price { display: flex; gap: 0.6rem; margin-top: 0.9rem; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-2); }
+.pm-w-why-price > svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; margin-top: 0.2rem; color: var(--gold-text); }
+.pm-w-inline { display: inline; width: 1rem; height: 1rem; vertical-align: -0.15rem; color: var(--gold-text); }
+.pm-w-safety { display: flex; gap: 0.7rem; margin-top: 1.5rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+  background: color-mix(in srgb, #e0403a 9%, var(--card)); border: 1px solid color-mix(in srgb, #e0403a 40%, transparent); }
+.pm-w-safety > svg { width: 1.375rem; height: 1.375rem; flex-shrink: 0; color: #e0403a; margin-top: 0.05rem; }
+.pm-w-safety p { font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+.pm-w-safety a { font-weight: 900; color: var(--gold-text); text-decoration: underline; text-underline-offset: 2px; }
+.pm-w-safety.is-compact { margin-top: 1rem; padding: 0.7rem 0.85rem; }
+.pm-w-safety.is-compact p { font-size: 0.8125rem; }
+.pm-wait-done .pm-w-safety { text-align: left; }
+.pm-w-about { min-height: 8rem; }
+.pm-w-count { justify-self: end; font-size: 0.75rem; color: var(--ink-3); }
+.pm-w-plan-pick { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+@media (min-width: 640px) { .pm-w-plan-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pm-wait-card form > .pm-w-field { margin-top: 1.1rem; }

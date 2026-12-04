@@ -21,6 +21,23 @@ export const INTERESTS = [
 
 export const SOURCES = ["Telegram", "X (Twitter)", "YouTube", "A friend", "XYZ Crypto website", "Other"] as const;
 
+/**
+ * This batch's application window. Applications close at the end of
+ * 31 December 2026 (India time); onboarding starts after that. The server
+ * enforces it, the page shows it.
+ */
+export const WAITLIST_CLOSES_AT = Date.parse("2026-12-31T23:59:59+05:30");
+export const BATCH_SIZE = "50 to 100";
+export const isWaitlistOpen = (now: number) => now <= WAITLIST_CLOSES_AT;
+/** Whole days left, counting today; 0 once closed. */
+export const daysLeft = (now: number) => (isWaitlistOpen(now) ? Math.max(1, Math.ceil((WAITLIST_CLOSES_AT - now) / 86_400_000)) : 0);
+
+export const PLANS = [
+  { v: "quarter", label: "3 months", price: "$149", note: "Try Premium for a quarter" },
+  { v: "year", label: "1 year", price: "$499", note: "Best value for the year ahead" },
+  { v: "lifetime", label: "Lifetime", price: "Ask us", note: "Discussed one to one" },
+] as const;
+
 export const WAITLIST_STATUSES = ["new", "contacted", "approved", "declined"] as const;
 export type WaitlistStatus = (typeof WAITLIST_STATUSES)[number];
 
@@ -47,6 +64,12 @@ export const waitlistSchema = z.object({
     .min(1, "Pick at least one thing you want from Premium.")
     .max(INTERESTS.length),
   source: z.enum(SOURCES).optional().or(z.literal("")),
+  about: z
+    .string()
+    .trim()
+    .min(40, "Tell us a little more about yourself (at least 40 characters).")
+    .max(1500, "Keep it under 1500 characters."),
+  plan: z.enum(["quarter", "year", "lifetime"], { error: "Pick the plan you are interested in." }),
   reason: z.string().trim().max(500, "Keep it under 500 characters.").optional().or(z.literal("")),
   // Honeypot: a real person never sees or fills this field.
   website: z.string().max(0).optional().or(z.literal("")),
@@ -61,4 +84,4 @@ export const waitlistStatusSchema = z.object({
 });
 
 /** CSV cells for the admin export, in column order. */
-export const WAITLIST_CSV_HEADER = ["Submitted (UTC)", "Status", "Name", "Email", "Telegram", "Country", "Experience", "Interests", "Heard from", "Why", "Note"];
+export const WAITLIST_CSV_HEADER = ["Submitted (UTC)", "Status", "Name", "Email", "Telegram", "Country", "Experience", "Plan", "Interests", "Heard from", "About", "Why", "Note"];

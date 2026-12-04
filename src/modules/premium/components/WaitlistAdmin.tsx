@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Send, Download, Loader2, RefreshCw } from "lucide-react";
 import { formatDateTime, maskEmail } from "@/lib/utils";
-import { EXPERIENCE, INTERESTS, WAITLIST_STATUSES, type WaitlistStatus } from "../lib/waitlist";
+import { EXPERIENCE, INTERESTS, PLANS, WAITLIST_STATUSES, type WaitlistStatus } from "../lib/waitlist";
 
 // Admin dashboard → Waitlist: everyone who asked to join Premium through the
 // form at /premium. Staff review, message them on Telegram, and mark progress.
@@ -18,6 +18,8 @@ type Row = {
   experience: string;
   interests: string[];
   source: string | null;
+  about: string;
+  plan: string | null;
   reason: string | null;
   status: WaitlistStatus;
   note: string | null;
@@ -124,7 +126,7 @@ export function WaitlistAdmin() {
           <thead className="bg-ink-700/60 mono text-[0.6875rem] uppercase tracking-wider text-zinc-500">
             <tr>
               <th className="px-4 py-3 font-medium">Person</th>
-              <th className="hidden px-4 py-3 font-medium md:table-cell">Experience</th>
+              <th className="hidden px-4 py-3 font-medium md:table-cell">Experience · Plan</th>
               <th className="hidden px-4 py-3 font-medium lg:table-cell">Submitted</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 text-right font-medium">Contact</th>
@@ -157,7 +159,7 @@ export function WaitlistAdmin() {
                       </button>
                     </div>
                   </td>
-                  <td className="hidden px-4 py-3 text-zinc-400 md:table-cell">{label(EXPERIENCE, r.experience)}</td>
+                  <td className="hidden px-4 py-3 text-zinc-400 md:table-cell">{label(EXPERIENCE, r.experience)}<div className="text-[0.6875rem] text-gold-300/80">{r.plan ? label(PLANS, r.plan) : ""}</div></td>
                   <td className="hidden px-4 py-3 mono text-xs text-zinc-500 lg:table-cell">{formatDateTime(r.createdAt)}</td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <select
@@ -183,6 +185,7 @@ export function WaitlistAdmin() {
                         <div><span className="text-zinc-500">Wants:</span> {r.interests.map((i) => label(INTERESTS, i)).join(", ") || "-"}</div>
                         <div><span className="text-zinc-500">Country:</span> {r.country || "-"}</div>
                         <div><span className="text-zinc-500">Heard from:</span> {r.source || "-"}</div>
+                        <div className="sm:col-span-2 whitespace-pre-line"><span className="text-zinc-500">About them:</span> {r.about}</div>
                         <div className="sm:col-span-2"><span className="text-zinc-500">Why:</span> {r.reason || "-"}</div>
                       </div>
                     </td>

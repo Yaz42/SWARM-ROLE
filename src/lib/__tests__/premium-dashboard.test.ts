@@ -216,10 +216,10 @@ describe("only real data, and hydration-safe", () => {
 });
 
 // ── Waitlist, member button, installable app ───────────────────────────────
-import { waitlistSchema, normaliseTelegram } from "@modules/premium/lib/waitlist";
+import { waitlistSchema, normaliseTelegram, isWaitlistOpen, daysLeft, WAITLIST_CLOSES_AT, PLANS } from "@modules/premium/lib/waitlist";
 
 describe("waitlist form", () => {
-  const ok = { name: "Riya Sharma", email: "Riya@Example.com ", telegram: "@riya_s", country: "", experience: "beginner", interests: ["academy"], source: "", reason: "", website: "" };
+  const ok = { name: "Riya Sharma", email: "Riya@Example.com ", telegram: "@riya_s", country: "", experience: "beginner", interests: ["academy"], source: "", about: "Trading perps for two years, mostly on Hyperliquid. I also research new protocols.", plan: "year", reason: "", website: "" };
   it("accepts a valid entry and normalises email and Telegram", () => {
     const r = waitlistSchema.safeParse(ok);
     expect(r.success).toBe(true);
@@ -231,7 +231,7 @@ describe("waitlist form", () => {
     expect(normaliseTelegram("  @Riya_S ")).toBe("Riya_S");
   });
   it("rejects missing or bad required fields with a readable message", () => {
-    for (const bad of [{ name: "" }, { email: "nope" }, { telegram: "ab" }, { experience: "guru" }, { interests: [] }, { reason: "x".repeat(501) }]) {
+    for (const bad of [{ name: "" }, { email: "nope" }, { telegram: "ab" }, { experience: "guru" }, { interests: [] }, { reason: "x".repeat(501) }, { about: "too short" }, { about: "x".repeat(1501) }, { plan: "" }, { plan: "monthly" }]) {
       const r = waitlistSchema.safeParse({ ...ok, ...bad });
       expect(r.success, JSON.stringify(bad)).toBe(false);
       if (!r.success) expect(r.error.issues[0].message.length).toBeGreaterThan(5);
@@ -282,5 +282,31 @@ describe("the installable Premium app", () => {
   });
   it("the site's install banner stands down on /premium", () => {
     expect(read("src/modules/notifications/components/PwaSetup.tsx")).toMatch(/if \(window\.location\.pathname\.startsWith\("\/premium"\)\) return;\s*e\.preventDefault\(\)/);
+  });
+});
+
+describe("this batch: deadline, pricing, and who contacts applicants", () => {
+  it("closes at the end of 31 December 2026, India time", () => {
+    expect(new Date(WAITLIST_CLOSES_AT).toISOString()).toBe("2026-12-31T18:29:59.000Z");
+    expect(isWaitlistOpen(Date.parse("2026-12-31T18:00:00Z"))).toBe(true);
+    expect(isWaitlistOpen(Date.parse("2026-12-31T18:30:00Z"))).toBe(false);
+    expect(daysLeft(Date.parse("2026-12-30T18:30:00Z"))).toBe(1);
+    expect(daysLeft(Date.parse("2027-01-01T00:00:00Z"))).toBe(0);
+  });
+  it("the server refuses applications after the deadline", () => {
+    expect(read("src/app/api/premium/waitlist/route.ts")).toMatch(/if \(!isWaitlistOpen\(Date\.now\(\)\)\) return fail\([^)]*410\)/);
+  });
+  it("shows the agreed prices", () => {
+    expect(PLANS.map((p) => [p.label, p.price])).toEqual([["3 months", "$149"], ["1 year", "$499"], ["Lifetime", "Ask us"]]);
+  });
+  it("tells applicants that only @AneQueM contacts them, on the page and after sending", () => {
+    const ui = read("src/modules/premium/components/WaitlistForm.tsx");
+    expect(ui).toMatch(/CONTACT_HANDLE = "AneQueM"/);
+    expect(ui).toMatch(/never pay anyone else/);
+    expect(ui.match(/<SafetyNote/g)?.length).toBeGreaterThanOrEqual(4);
+  });
+  it("stores 'about yourself' and the plan, and exports them", () => {
+    expect(read("prisma/schema.prisma")).toMatch(/model PremiumWaitlist \{[\s\S]*?about\s+String[\s\S]*?plan\s+String\?/);
+    expect(read("src/app/api/admin/premium-waitlist/route.ts")).toMatch(/r\.about/);
   });
 });

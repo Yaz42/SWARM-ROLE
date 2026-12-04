@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     if (params.get("format") === "csv") {
       const body = rows
         .map((r) =>
-          [r.createdAt.toISOString(), r.status, r.name, r.email, `t.me/${r.telegram}`, r.country ?? "", r.experience, r.interests.join(" "), r.source ?? "", r.reason ?? "", r.note ?? ""]
+          [r.createdAt.toISOString(), r.status, r.name, r.email, `t.me/${r.telegram}`, r.country ?? "", r.experience, r.plan ?? "", r.interests.join(" "), r.source ?? "", r.about, r.reason ?? "", r.note ?? ""]
             .map(csvCell)
             .join(",")
         )

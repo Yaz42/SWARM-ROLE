@@ -2,18 +2,35 @@
 
 /* eslint-disable @next/next/no-img-element -- static logo from /public; next/image would add Vercel transfer for no gain (cost-check trap 3). */
 import { useState } from "react";
-import { Check, Crown, Loader2, Send, ShieldCheck } from "lucide-react";
-import { EXPERIENCE, INTERESTS, SOURCES, waitlistSchema } from "../lib/waitlist";
+import { Check, Crown, Loader2, Send, ShieldCheck, ShieldAlert, CalendarClock, Users, Sparkles, LineChart, Rocket, BadgeDollarSign } from "lucide-react";
+import { BATCH_SIZE, EXPERIENCE, INTERESTS, PLANS, SOURCES, waitlistSchema } from "../lib/waitlist";
 import { Icon3D } from "./Icon3D";
 
 type Prefill = { name: string; email: string } | null;
 
+/** The one Telegram account that contacts applicants. Shown on the page so no one pays an impersonator. */
+export const CONTACT_HANDLE = "AneQueM";
+
 const PERKS = [
-  { icon: "academy", tone: "teal", title: "Premium Academy", text: "Structured paths from basics to pro." },
-  { icon: "research", tone: "blue", title: "Private research", text: "Reports and on-chain breakdowns." },
-  { icon: "airdrops", tone: "emerald", title: "Airdrop hub", text: "Curated drops with step-by-step tasks." },
-  { icon: "live", tone: "fire", title: "Live rooms", text: "Sessions and AMAs with the team." },
+  { icon: "research", tone: "blue", title: "Trading info & alpha", text: "The calls and research we have shared before, on names like Variational, Hyperliquid and Lighter." },
+  { icon: "rocket", tone: "gold", title: "Early product access", text: "First access to what we are building next: portfolio management, derivatives and more." },
+  { icon: "academy", tone: "teal", title: "Premium Academy", text: "Structured paths from basics to pro, with certificates." },
+  { icon: "live", tone: "fire", title: "Live rooms & community", text: "Sessions, AMAs and a members-only community." },
 ] as const;
+
+function SafetyNote({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`pm-w-safety${compact ? " is-compact" : ""}`} role="note">
+      <ShieldAlert />
+      <p>
+        Only{" "}
+        <a href={`https://t.me/${CONTACT_HANDLE}`} target="_blank" rel="noopener noreferrer">@{CONTACT_HANDLE}</a>{" "}
+        will contact you about Premium, personally. Please verify the username exactly before you reply, and never pay anyone else who
+        messages you about Premium.
+      </p>
+    </div>
+  );
+}
 
 function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: React.ReactNode }) {
   return (
@@ -25,7 +42,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
   );
 }
 
-export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: boolean }) {
+export function WaitlistForm({ prefill, already, open, daysLeft }: { prefill: Prefill; already: boolean; open: boolean; daysLeft: number }) {
   const [name, setName] = useState(prefill?.name ?? "");
   const [email, setEmail] = useState(prefill?.email ?? "");
   const [telegram, setTelegram] = useState("");
@@ -33,6 +50,8 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
   const [experience, setExperience] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
   const [source, setSource] = useState("");
+  const [about, setAbout] = useState("");
+  const [plan, setPlan] = useState("");
   const [reason, setReason] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -43,7 +62,7 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const body = { name, email, telegram, country, experience, interests, source, reason, website };
+    const body = { name, email, telegram, country, experience, interests, source, about, plan, reason, website };
     const parsed = waitlistSchema.safeParse(body);
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -78,8 +97,33 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
               <img src="/logo.png" alt="XYZ Crypto" />
               <span>XYZ Crypto <b>PREMIUM <Crown fill="currentColor" strokeWidth={1.4} /></b></span>
             </div>
+
+            <div className={`pm-w-deadline${open ? "" : " is-closed"}`}>
+              <CalendarClock />
+              {open ? (
+                <span>
+                  Applications close <b>31 December</b>. Onboarding starts right after. <em>{daysLeft} {daysLeft === 1 ? "day" : "days"} left</em>
+                </span>
+              ) : (
+                <span>Applications for this batch closed on <b>31 December</b>. Onboarding has started.</span>
+              )}
+            </div>
+
             <h1>Join the <span className="pm-gold-text">Premium</span> waitlist</h1>
-            <p>Premium opens to members in small groups. Leave your details and the team will reach out to you on Telegram.</p>
+            <p>
+              2027 is a very important year for us, and Premium is where we build it with the people who are serious about it. Apply below and
+              the team will review you personally.
+            </p>
+
+            <div className="pm-w-exclusive">
+              <Users />
+              <div>
+                <b>Premium is not for everyone.</b>
+                <span>We want quality people, so this batch takes only {BATCH_SIZE} members. Every application is reviewed and discussed with you first.</span>
+              </div>
+            </div>
+
+            <h2 className="pm-w-section-title"><Sparkles /> What you get</h2>
             <ul className="pm-wait-perks">
               {PERKS.map((p, i) => (
                 <li key={p.title} className="pm-enter" style={{ "--i": i + 1 } as React.CSSProperties}>
@@ -88,14 +132,43 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
                 </li>
               ))}
             </ul>
+
+            <h2 className="pm-w-section-title"><BadgeDollarSign /> Pricing</h2>
+            <div className="pm-w-plans">
+              {PLANS.map((p) => (
+                <div key={p.v} className={`pm-w-plan${p.v === "year" ? " is-featured" : ""}`}>
+                  {p.v === "year" && <span className="pm-w-plan-tag">Best value</span>}
+                  <span className="pm-w-plan-label">{p.label}</span>
+                  <b className="pm-w-plan-price">{p.price}</b>
+                  <small>{p.note}</small>
+                </div>
+              ))}
+            </div>
+            <p className="pm-w-why-price">
+              <LineChart />
+              <span>
+                We charge for our time, our value and your seriousness. Every dollar goes into developing the website and building our upcoming
+                products. <Rocket className="pm-w-inline" /> You pay only after the team has discussed your application with you.
+              </span>
+            </p>
+
+            <SafetyNote />
           </header>
 
           <section className="pm-card pm-wait-card pm-enter" style={{ "--i": 2 } as React.CSSProperties} aria-live="polite">
-            {state === "done" ? (
+            {!open && state !== "done" ? (
+              <div className="pm-wait-done">
+                <Icon3D kind="calendar" tone="gold" className="pm-wait-done-icon" />
+                <h2>Applications are closed</h2>
+                <p>This batch closed on 31 December and onboarding has started. Follow XYZ Crypto for the next batch.</p>
+                <SafetyNote compact />
+              </div>
+            ) : state === "done" ? (
               <div className="pm-wait-done">
                 <Icon3D kind="cert" tone="gold" anim="float" className="pm-wait-done-icon" />
                 <h2>You are on the list</h2>
-                <p>Thanks{name ? `, ${name.split(/\s+/)[0]}` : ""}. The team reviews every request and will message you on Telegram. Keep an eye on your Telegram messages.</p>
+                <p>Thanks{name ? `, ${name.split(/\s+/)[0]}` : ""}. We review every application and will message you on Telegram after 31 December, when onboarding starts.</p>
+                <SafetyNote compact />
               </div>
             ) : (
               <form onSubmit={submit} noValidate>
@@ -143,6 +216,39 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
                   {errors.interests && <p className="pm-w-err" role="alert">{errors.interests}</p>}
                 </fieldset>
 
+                <Field
+                  id="pm-w-about"
+                  label="Tell us about yourself"
+                  hint="Your experience, skills, what you trade or build, and anything else we should know. We discuss this with you before adding you to Premium."
+                  error={errors.about}
+                >
+                  <textarea
+                    id="pm-w-about"
+                    className="pm-input pm-w-textarea pm-w-about"
+                    value={about}
+                    onChange={(e) => setAbout(e.target.value)}
+                    maxLength={1500}
+                    rows={5}
+                    placeholder="For example: trading for 2 years, mostly perps on Hyperliquid. I also do on-chain research and farm airdrops..."
+                    required
+                  />
+                  <span className="pm-w-count">{about.trim().length}/1500</span>
+                </Field>
+
+                <fieldset className="pm-w-fieldset">
+                  <legend>Which plan are you interested in?</legend>
+                  <div className="pm-w-options pm-w-plan-pick" id="pm-w-plan" tabIndex={-1}>
+                    {PLANS.map((p) => (
+                      <label key={p.v} className={`pm-w-option${plan === p.v ? " is-on" : ""}`}>
+                        <input type="radio" name="plan" value={p.v} checked={plan === p.v} onChange={() => setPlan(p.v)} />
+                        <b>{p.label} <span className="pm-gold-text">{p.price}</span></b>
+                        <small>{p.note}</small>
+                      </label>
+                    ))}
+                  </div>
+                  {errors.plan && <p className="pm-w-err" role="alert">{errors.plan}</p>}
+                </fieldset>
+
                 <div className="pm-w-grid">
                   <Field id="pm-w-source" label="Where did you hear about us? (optional)">
                     <select id="pm-w-source" className="pm-input" value={source} onChange={(e) => setSource(e.target.value)}>
@@ -151,7 +257,7 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
                     </select>
                   </Field>
                 </div>
-                <Field id="pm-w-reason" label="Why do you want to join? (optional)" error={errors.reason}>
+                <Field id="pm-w-reason" label="Why do you want to join Premium? (optional)" error={errors.reason}>
                   <textarea id="pm-w-reason" className="pm-input pm-w-textarea" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} />
                 </Field>
 
@@ -160,10 +266,11 @@ export function WaitlistForm({ prefill, already }: { prefill: Prefill; already: 
                   <input id="pm-w-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
                 </div>
 
+                <SafetyNote compact />
                 {state === "error" && <p className="pm-w-err pm-w-server" role="alert">{serverError}</p>}
                 <button type="submit" className="pm-btn pm-btn-primary pm-w-submit" disabled={state === "sending"}>
                   {state === "sending" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-                  {state === "sending" ? "Sending…" : "Join the waitlist"}
+                  {state === "sending" ? "Sending…" : "Apply for Premium"}
                 </button>
                 <p className="pm-w-privacy"><ShieldCheck /> Your details are only seen by the XYZ Crypto team and used to contact you about Premium.</p>
               </form>
