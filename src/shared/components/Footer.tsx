@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { site, navLinks, PREMIUM_JOIN_URL } from "@/lib/site";
+import { site, navLinks } from "@/lib/site";
 import { YouTubeIcon, XIcon, TelegramIcon, LinkedInIcon } from "@/components/BrandIcons";
 import { Container } from "@/components/ui/primitives";
 import { GuestOnly } from "@/components/GuestOnly";
@@ -68,7 +68,7 @@ export function Footer() {
               {navLinks.map((l) => (
                 <li key={l.href}>
                   <Link
-                    href={l.href === "/premium" ? PREMIUM_JOIN_URL : l.href}
+                    href={l.href}
                     prefetch={false}
                     className="-my-1.5 inline-block py-1.5 text-zinc-500 transition-all hover:translate-x-0.5 active:translate-x-0.5 hover:text-gold-200"
                   >

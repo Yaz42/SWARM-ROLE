@@ -1,108 +1,181 @@
 import "server-only";
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/api";
 import { publicImageUrl } from "@/lib/utils";
-import { getCatalog, loadConfig } from "@modules/academy/lib/store";
+import { loadConfig } from "@modules/academy/lib/store";
 import { dayKey, levelFor } from "@modules/academy/lib/engine";
-import { pickContinue, weekDays, weekDots, formatIst, dateTile, type ContinueLesson, type WeekDot } from "./overview-shared";
+import {
+  canOpenPremium, pickContinue, weekDays, weekDots, formatIst, dateTile,
+  type CatalogLite, type ContinueLesson, type WeekDot,
+} from "./overview-shared";
+
+// ── Who is looking ──────────────────────────────────────────────────────────
+// React `cache` scopes this to one request, so the layout, the metadata and
+// the page share a single session read instead of three.
+export const getPremiumMember = cache(async () => {
+  const me = await getSessionUser();
+  return me && canOpenPremium(me) ? me : null;
+});
+
+// ── Shared, member-independent data ────────────────────────────────────────
+// The catalog is the same for every member, so it is cached for 5 minutes
+// rather than read on every visit. A light select: only what the dashboard
+// shows (the Academy's own getCatalog also counts every quiz question).
+const getCatalogLite = unstable_cache(
+  async (): Promise<CatalogLite> =>
+    prisma.academyCategory.findMany({
+      where: { published: true },
+      orderBy: [{ order: "asc" }, { title: "asc" }],
+      select: {
+        slug: true,
+        title: true,
+        modules: { where: { published: true }, orderBy: { order: "asc" }, select: { id: true, slug: true, title: true, minutes: true } },
+      },
+    }),
+  ["premium-catalog-v1"],
+  { revalidate: 300 }
+);
+
+const SESSION_SELECT = {
+  id: true, title: true, scheduledAt: true, status: true, _count: { select: { participants: true } },
+} as const;
+
+/** Upcoming and live sessions, shared by every member: cached for 60s. */
+const getSessions = unstable_cache(
+  async () =>
+    prisma.academyLive
+      .findMany({
+        where: { status: { in: ["scheduled", "live"] }, scheduledAt: { gte: new Date(Date.now() - 3 * 3_600_000) } },
+        orderBy: { scheduledAt: "asc" },
+        take: 4,
+        select: SESSION_SELECT,
+      })
+      .then((rows) => rows.map((s) => ({ ...s, scheduledAt: s.scheduledAt.toISOString() }))),
+  ["premium-sessions-v1"],
+  { revalidate: 60 }
+);
 
 export type OverviewSession = {
   id: string;
   title: string;
-  when: string; // "Dec 05, 8:00 PM IST"
+  iso: string;
+  when: string;
   month: string;
   day: string;
   live: boolean;
   attending: number;
-  href: string;
 };
 
-export type PremiumOverview = {
-  user: { name: string; firstName: string; image: string | null; username: string | null };
-  streak: { days: number; best: number; week: WeekDot[] };
-  academy: { percent: number; done: number; total: number };
-  xp: { community: number; academy: number; level: number; levelName: string; next: number | null; progress: number };
-  certificates: number;
-  continueLesson: ContinueLesson | null;
-  nextSession: OverviewSession | null;
-  events: OverviewSession[];
-  paths: { title: string; lessons: number; href: string }[];
-  liveNow: boolean;
-};
+type SessionRow = Awaited<ReturnType<typeof getSessions>>[number];
 
-/**
- * Everything the Overview shows, for one member, in one round of parallel
- * queries. Only real data: anything a member has not done yet comes back as
- * zero or null and the page shows an empty state, never a sample number.
- */
-export async function getPremiumOverview(userId: string, now = Date.now()): Promise<PremiumOverview> {
-  const today = dayKey(now);
-  const week = weekDays(today);
-
-  const [user, profile, progress, certificates, sessions, weekXp, catalog, cfg] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, image: true, username: true, xp: true } }),
-    prisma.academyProfile.findUnique({ where: { userId }, select: { xp: true, streak: true, bestStreak: true } }),
-    prisma.academyProgress.findMany({ where: { userId }, select: { moduleId: true, completedAt: true } }),
-    prisma.academyCertificate.count({ where: { userId, status: "issued" } }),
-    prisma.academyLive.findMany({
-      where: { status: { in: ["scheduled", "live"] }, scheduledAt: { gte: new Date(now - 3 * 3_600_000) } },
-      orderBy: { scheduledAt: "asc" },
-      take: 4,
-      select: { id: true, title: true, scheduledAt: true, status: true, _count: { select: { participants: true } } },
-    }),
-    prisma.academyXp.findMany({
-      where: { userId, createdAt: { gte: new Date(`${week[0]}T00:00:00Z`) } },
-      select: { createdAt: true },
-    }),
-    getCatalog(),
-    loadConfig(),
-  ]);
-
-  const name = user?.name?.trim() || user?.email?.split("@")[0] || "Member";
-  const completed = new Map(progress.map((p) => [p.moduleId, p.completedAt.getTime()]));
-  const published = new Set(catalog.flatMap((c) => c.modules.map((m) => m.id)));
-  const done = [...completed.keys()].filter((id) => published.has(id)).length;
-  const total = published.size;
-  const lvl = levelFor(profile?.xp ?? 0, cfg.levels);
-
-  const toSession = (s: (typeof sessions)[number]): OverviewSession => {
-    const iso = s.scheduledAt.toISOString();
-    return {
-      id: s.id,
-      title: s.title,
-      when: formatIst(iso),
-      ...dateTile(iso),
-      live: s.status === "live",
-      attending: s._count.participants,
-      href: `/academy/live/${s.id}`,
-    };
+function toSession(s: SessionRow): OverviewSession {
+  return {
+    id: s.id,
+    title: s.title,
+    iso: s.scheduledAt,
+    when: formatIst(s.scheduledAt),
+    ...dateTile(s.scheduledAt),
+    live: s.status === "live",
+    attending: s._count.participants,
   };
+}
 
+/** Settle a promise into a value or a fallback, recording which part failed. */
+async function settle<T>(p: Promise<T>, fallback: T, name: string, failed: string[]): Promise<T> {
+  try {
+    return await p;
+  } catch (err) {
+    failed.push(name);
+    console.error(`[premium] ${name} failed`, err);
+    return fallback;
+  }
+}
+
+// ── The shell (sidebar, header, notifications) ────────────────────────────
+export type PremiumShellData = {
+  user: { name: string; firstName: string; image: string | null; username: string | null; isSuperAdmin: boolean; membership: string };
+  streak: { days: number; learnedToday: boolean };
+  paths: { title: string; slug: string }[];
+  sessions: OverviewSession[];
+};
+
+export const getShellData = cache(async (userId: string, isSuperAdmin: boolean, membership: string): Promise<PremiumShellData> => {
+  const failed: string[] = [];
+  const today = dayKey(Date.now());
+  const [user, profile, catalog, sessions] = await Promise.all([
+    settle(prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, image: true, username: true } }), null, "user", failed),
+    settle(prisma.academyProfile.findUnique({ where: { userId }, select: { streak: true, lastActiveDay: true } }), null, "profile", failed),
+    settle(getCatalogLite(), [] as CatalogLite, "catalog", failed),
+    settle(getSessions(), [] as SessionRow[], "sessions", failed),
+  ]);
+  const name = user?.name?.trim() || user?.email?.split("@")[0] || "Member";
   return {
     user: {
       name,
       firstName: name.split(/\s+/)[0],
       image: publicImageUrl(user?.image, userId),
       username: user?.username ?? null,
+      isSuperAdmin,
+      membership,
     },
+    streak: { days: profile?.streak ?? 0, learnedToday: profile?.lastActiveDay === today },
+    paths: catalog.slice(0, 4).map((c) => ({ title: c.title, slug: c.slug })),
+    sessions: sessions.map(toSession),
+  };
+});
+
+// ── The Overview ────────────────────────────────────────────────────────────
+export type PremiumOverview = {
+  streak: { days: number; best: number; week: WeekDot[] };
+  academy: { percent: number; done: number; total: number };
+  xp: { community: number; academy: number; level: number; levelName: string; next: number | null; progress: number };
+  certificates: number;
+  continueLesson: ContinueLesson | null;
+  paths: { title: string; lessons: number }[];
+  /** Parts that could not be loaded: their cards say so, the rest still render. */
+  failed: string[];
+};
+
+/**
+ * Everything the Overview shows for one member, in one round of parallel
+ * queries. Each source is settled on its own, so a failing table blanks only
+ * its own card instead of taking the whole dashboard down. Only real data: what
+ * a member has not done yet comes back as zero or null, never a sample number.
+ */
+export async function getPremiumOverview(userId: string, now = Date.now()): Promise<PremiumOverview> {
+  const failed: string[] = [];
+  const today = dayKey(now);
+  const week = weekDays(today);
+
+  const [user, profile, progress, certificates, weekXp, catalog, cfg] = await Promise.all([
+    settle(prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }), null, "xp", failed),
+    settle(prisma.academyProfile.findUnique({ where: { userId }, select: { xp: true, streak: true, bestStreak: true } }), null, "streak", failed),
+    settle(prisma.academyProgress.findMany({ where: { userId }, select: { moduleId: true, completedAt: true } }), [], "progress", failed),
+    settle(prisma.academyCertificate.count({ where: { userId, status: "issued" } }), 0, "certificates", failed),
+    settle(prisma.academyXp.findMany({ where: { userId, createdAt: { gte: new Date(`${week[0]}T00:00:00Z`) } }, select: { createdAt: true } }), [], "week", failed),
+    settle(getCatalogLite(), [] as CatalogLite, "catalog", failed),
+    settle(loadConfig(), null, "levels", failed),
+  ]);
+
+  const completed = new Map(progress.map((p) => [p.moduleId, p.completedAt.getTime()]));
+  const published = new Set(catalog.flatMap((c) => c.modules.map((m) => m.id)));
+  const done = [...completed.keys()].filter((id) => published.has(id)).length;
+  const total = published.size;
+  const lvl = levelFor(profile?.xp ?? 0, cfg?.levels ?? [{ xp: 0, name: "Learner" }]);
+
+  return {
     streak: {
       days: profile?.streak ?? 0,
       best: profile?.bestStreak ?? 0,
       week: weekDots(new Set(weekXp.map((x) => dayKey(x.createdAt.getTime()))), today),
     },
     academy: { percent: total ? Math.round((done / total) * 100) : 0, done, total },
-    xp: {
-      community: user?.xp ?? 0,
-      academy: lvl.xp,
-      level: lvl.level,
-      levelName: lvl.name,
-      next: lvl.next,
-      progress: lvl.progress,
-    },
+    xp: { community: user?.xp ?? 0, academy: lvl.xp, level: lvl.level, levelName: lvl.name, next: lvl.next, progress: lvl.progress },
     certificates,
     continueLesson: pickContinue(catalog, completed),
-    nextSession: sessions[0] ? toSession(sessions[0]) : null,
-    events: sessions.map(toSession).slice(0, 3),
-    paths: catalog.slice(0, 4).map((c) => ({ title: c.title, lessons: c.modules.length, href: `/academy/learn/${c.slug}` })),
-    liveNow: sessions.some((s) => s.status === "live"),
+    paths: catalog.slice(0, 4).map((c) => ({ title: c.title, lessons: c.modules.length })),
+    failed,
   };
 }

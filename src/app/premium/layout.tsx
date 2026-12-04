@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Inter } from "next/font/google";
-import { getSessionUser } from "@/lib/api";
-import { canOpenPremium } from "@modules/premium/lib/overview-shared";
+import { getPremiumMember, getShellData } from "@modules/premium/lib/overview";
+import { PremiumShell } from "@modules/premium/components/PremiumShell";
 import "./premium.css";
 
 // The premium area is private. Anyone who is not a Premium member (or a Super
@@ -16,16 +16,23 @@ import "./premium.css";
 // site's default metadata instead, so the head matches any other 404 exactly
 // (calling notFound() here left the <title> empty, which is its own tell).
 export async function generateMetadata(): Promise<Metadata> {
-  if (!canOpenPremium(await getSessionUser())) return {};
+  if (!(await getPremiumMember())) return {};
   return { title: "Premium", robots: { index: false, follow: false, nocache: true } };
 }
 
-// The reference design's typeface: tighter and heavier than the site's Geist,
-// scoped to this area only (premium.css reads --font-pm).
-const inter = Inter({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-pm", display: "swap" });
+// The reference design's typeface, scoped to this area (premium.css reads
+// --font-pm). Upright is preloaded; the italic is used by one headline only, so
+// it loads without blocking first paint.
+const inter = Inter({ subsets: ["latin"], variable: "--font-pm", display: "swap" });
+const interItalic = Inter({ subsets: ["latin"], style: "italic", variable: "--font-pm-italic", display: "swap", preload: false });
 
 export default async function PremiumLayout({ children }: { children: React.ReactNode }) {
-  const me = await getSessionUser();
-  if (!canOpenPremium(me)) notFound();
-  return <div className={inter.variable}>{children}</div>;
+  const me = await getPremiumMember();
+  if (!me) notFound();
+  const shell = await getShellData(me.id, me.isSuperAdmin, me.membership);
+  return (
+    <div className={`${inter.variable} ${interItalic.variable}`}>
+      <PremiumShell data={shell}>{children}</PremiumShell>
+    </div>
+  );
 }

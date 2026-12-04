@@ -5,41 +5,52 @@ changed, components changed, design improvements, performance improvements.
 
 ---
 
-## 2026-12-03 (198) — Premium dashboard: members-only /premium
+## 2026-12-04 (198) — Premium: members-only dashboard, built as its own app
 
-The owner-approved premium Overview, built on real data. (197 is the token PR, #451.)
+The owner-approved premium Overview on real data, as a separate members-only app with
+nothing borrowed from the public site. (197 is the token PR, #451.) Not merged yet:
+the owner will add a waitlist for non-members first.
 
-- **Members-only, invisible to everyone else.** `src/app/premium/layout.tsx` checks the
-  session on the server (`canOpenPremium`: Premium members and Super Admins) and calls
-  `notFound()` before any premium markup renders.
-  - A non-member gets a 404 byte-for-byte like any unknown URL: same `<title>`, no
-    premium class names, no loading label.
-  - Two leaks were found and closed while testing: the static `title: "Premium"`
-    (metadata is now gated), and a premium-styled `loading.tsx`, which Next ships before
-    the layout check finishes (it is now the site's generic `RouteSkeleton`).
-  - `noindex`, and removed from `sitemap.ts`.
-- **Real data only** (`src/modules/premium/lib/overview.ts`, one parallel round of queries).
-  - Covers streak and best streak, this week's learning days, Academy progress,
-    community XP, level, certificates, the next lesson to resume, live sessions with
-    attendance, and learning paths.
-  - Nothing a member has not done shows a number: empty states instead.
-  - Session times are pinned to IST on the server; the greeting's hour is read only
-    after hydration (`useHydrated`).
-- **Design** from the owner's references: `premium.css` (scoped to `.pm-root`), Inter via
-  `next/font` for this area only, and vector icons and chart (`PremiumIcons.tsx`).
-  - The art is 9 WebP files, under 120 KB in total.
-  - Desktop scales to fit one screen. Below 1280px the layout stacks; below 1024px the
-    sidebar becomes a slide-in drawer.
-  - Checked from 320px to 1440px in both themes with no horizontal overflow.
-- **Upgrade links no longer point at a page non-members cannot open.**
-  - `PREMIUM_JOIN_URL` (support Telegram) is used by the AI widget, Journal gate,
-    Challenges, Settings, the research lock and About.
-  - The navbar and footer resolve "Premium" per visitor via `premiumHref()`: members go
-    to `/premium`, everyone else to the join chat.
-- `/premium` added to the bottom-nav hidden routes (the dashboard has its own navigation).
-- **Route table:** `/premium` moves from static to dynamic. That is expected for a
-  personal, members-only page, and its traffic is limited to Premium members.
-- Tests: `premium-dashboard.test.ts` (17).
+- **Private.**
+  - `getPremiumMember()` (React `cache`, one session read per request) gates the layout and
+    every page on the server: Premium members and Super Admins only. Everyone else gets a
+    404 identical to any unknown URL, with the same `<title>` and no premium markup.
+  - Two leaks were found in testing and closed: a static `title: "Premium"` (metadata is now
+    gated) and a premium-styled `loading.tsx` (now the generic `RouteSkeleton`).
+  - `noindex`, out of `sitemap.ts`, and out of every public menu. `/premium` is no longer in
+    `navLinks`, so it is not in the rail, "More", the footer or the drawer. It is shared by
+    direct link only.
+- **Its own app.**
+  - `PremiumShell` has its own sidebar, header, phone drawer, ⌘K search, notifications bell
+    (built from live sessions, reminders and the streak) and account menu.
+  - The site's ⌘K palette, XYZ AI launcher and bottom bar stand down on `/premium`.
+  - Every link stays under `/premium`. Sections not built yet (Academy, Community, Live Rooms,
+    Research, Airdrops, Rewards, XYZ Labs, Feedback, Members) show a "Coming soon" screen from
+    `lib/sections.ts`.
+  - `/premium/settings` covers: profile name, theme, animations (full or reduced), which
+    notifications to show, membership help, sign out, and sign out of all devices.
+- **3D icons** (`Icon3D.tsx`): code-built in four layers (depth, body gradient, gloss,
+  details) and nine colour tones. Idle float, flame flicker, live pulse and hover lift are
+  CSS only, and the Animations setting turns them off.
+- **Motion.** Cards rise in with a stagger, progress bars fill and streak days pop. All CSS
+  with a `backwards` fill, so content never waits on JS to appear.
+- **Hardening** (from the owner-requested review):
+  - Every data source is settled on its own, so a failed query blanks one card ("could not
+    load right now") instead of the page. Verified with the database stopped.
+  - The catalog (5 min) and live sessions (60 s) are cached across members, using a light
+    catalog query that does not count every quiz question.
+  - Italic Inter is no longer preloaded.
+  - Short desktop windows scroll instead of clipping.
+  - 23 dead CSS classes were purged (67 rules).
+  - A `Date.now()` in render was replaced by a minute-clock store.
+- **Upgrade CTAs** (AI widget, Journal gate, Challenges, Settings, research lock, About) go to
+  the support Telegram (`PREMIUM_JOIN_URL`) rather than a page non-members cannot open.
+- **Checked:** 320 to 1920px, a short 1440x560 window, both themes, Overview, Settings and a
+  section page. No horizontal overflow and no clipped content.
+- **Route table:** `/premium` is now dynamic (`ƒ`), and `/premium/[section]` and
+  `/premium/settings` are new `ƒ` routes. All are members-only.
+- **Tests:** `premium-dashboard.test.ts` (25). `nav-rail-width.test.ts` was updated:
+  Premium is in no public menu.
 
 ---
 

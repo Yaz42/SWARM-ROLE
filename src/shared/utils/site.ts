@@ -51,7 +51,6 @@ export const navLinks = [
   // reached from anywhere (the footer and the mobile drawer both render it).
   { label: "Saved", href: "/saved" },
   { label: "Community", href: "/community" },
-  { label: "Premium", href: "/premium" },
   { label: "Feedback", href: "/feedback" },
   { label: "Contact", href: "/contact" },
 ];
@@ -90,8 +89,3 @@ export const moreLinks = navLinks.filter((l) => !RAIL_HREFS.has(l.href));
  * go until an onboarding flow exists.
  */
 export const PREMIUM_JOIN_URL = site.support.telegramUrl;
-
-/** Where "Premium" should take this visitor: the dashboard for members, the join chat for everyone else. */
-export function premiumHref(membership?: string | null): string {
-  return membership === "Premium" ? "/premium" : PREMIUM_JOIN_URL;
-}

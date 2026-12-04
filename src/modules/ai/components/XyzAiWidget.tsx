@@ -78,8 +78,11 @@ export function XyzAiWidget() {
   // composer at EVERY width, not only on phones. It is hidden there, and XYZ AI
   // is one tap away in the side menu (AppMenu), which dispatches the same open
   // event. The PANEL is never hidden: if someone opened it, they want it.
+  // /premium is a separate, members-only app with its own chrome: no site launcher.
   const immersive =
-    (pathname?.startsWith("/community") ?? false) || (pathname?.startsWith("/messages") ?? false);
+    (pathname?.startsWith("/community") ?? false) ||
+    (pathname?.startsWith("/messages") ?? false) ||
+    (pathname?.startsWith("/premium") ?? false);
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([]);

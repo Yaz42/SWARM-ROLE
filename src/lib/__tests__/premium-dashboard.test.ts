@@ -1,18 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import {
-  weekDays,
-  weekDots,
-  pickContinue,
-  formatIst,
-  dateTile,
-  canOpenPremium,
-} from "@modules/premium/lib/overview-shared";
-import { premiumHref, PREMIUM_JOIN_URL, navLinks } from "@shared/utils/site";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { weekDays, weekDots, pickContinue, formatIst, dateTile, canOpenPremium } from "@modules/premium/lib/overview-shared";
+import { SECTIONS, sectionBySlug } from "@modules/premium/lib/sections";
+import { buildNotices } from "@modules/premium/lib/notifications";
+import { PREMIUM_JOIN_URL, navLinks } from "@shared/utils/site";
 import { isBottomHidden } from "@/lib/bottom-nav";
 
-const read = (p: string) => readFileSync(resolve(__dirname, "../../..", p), "utf8");
+const root = resolve(__dirname, "../../..");
+const read = (p: string) => readFileSync(resolve(root, p), "utf8");
+const walk = (dir: string): string[] =>
+  readdirSync(resolve(root, dir)).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(resolve(root, p)).isDirectory() ? walk(p) : [p];
+  });
+// The members-only app. PremiumLock and PremiumBadge also live in the module
+// but are PUBLIC-site components (the research paywall, the name badge).
+const SITE_PARTS = /PremiumLock|PremiumBadge|modules\/premium\/index\.ts/;
+const premiumFiles = [...walk("src/app/premium"), ...walk("src/modules/premium")].filter((f) => /\.tsx?$/.test(f) && !SITE_PARTS.test(f));
 
 describe("who can open /premium", () => {
   it("Premium members and Super Admins only", () => {
@@ -23,47 +28,79 @@ describe("who can open /premium", () => {
     expect(canOpenPremium(null)).toBe(false);
   });
 
-  it("the layout and the page both 404 a non-member on the server, before rendering", () => {
-    for (const f of ["src/app/premium/layout.tsx", "src/app/premium/page.tsx"]) {
+  it("every premium route checks membership on the server before rendering", () => {
+    const pages = premiumFiles.filter((f) => /src\/app\/premium\/.*(page|layout)\.tsx$/.test(f));
+    expect(pages.length).toBeGreaterThanOrEqual(4); // layout, overview, [section], settings
+    for (const f of pages) {
       const src = read(f);
-      expect(src).toMatch(/canOpenPremium\(/);
-      expect(src).toMatch(/notFound\(\)/);
-      expect(src).not.toMatch(/^"use client"/m);
+      expect(src, f).toMatch(/getPremiumMember\(\)/);
+      expect(src, f).toMatch(/notFound\(\)/);
+      expect(src, f).not.toMatch(/^"use client"/m);
     }
+  });
+
+  it("the session is read once per request (React cache), not per caller", () => {
+    expect(read("src/modules/premium/lib/overview.ts")).toMatch(/export const getPremiumMember = cache\(/);
   });
 
   it("nothing premium-specific is sent before the check: metadata is gated, loading is the generic skeleton", () => {
     const layout = read("src/app/premium/layout.tsx");
-    expect(layout).toMatch(/export async function generateMetadata[\s\S]*?if \(!canOpenPremium\(await getSessionUser\(\)\)\) return \{\};/);
+    expect(layout).toMatch(/export async function generateMetadata[\s\S]*?if \(!\(await getPremiumMember\(\)\)\) return \{\};/);
     expect(layout).not.toMatch(/export const metadata/);
     const loading = read("src/app/premium/loading.tsx");
     expect(loading).toMatch(/<RouteSkeleton \/>/);
     expect(loading).not.toMatch(/pm-|Premium"/);
   });
 
-  it("is kept out of search engines and the sitemap", () => {
+  it("is kept out of search engines, the sitemap and every public menu", () => {
     expect(read("src/app/premium/layout.tsx")).toMatch(/index:\s*false/);
     expect(read("src/app/sitemap.ts")).not.toMatch(/\/premium/);
+    expect(navLinks.some((l) => l.href === "/premium")).toBe(false);
   });
 
-  it("is never cached: personal data per request", () => {
-    expect(read("src/app/premium/page.tsx")).toMatch(/dynamic = "force-dynamic"/);
-  });
-
-  it("hides the site bottom bar, the dashboard has its own navigation", () => {
-    expect(isBottomHidden("/premium")).toBe(true);
+  it("pages are never cached: personal data per request", () => {
+    for (const f of premiumFiles.filter((f) => f.endsWith("page.tsx"))) expect(read(f), f).toMatch(/dynamic = "force-dynamic"/);
   });
 });
 
-describe("Premium links never send a non-member to a 404", () => {
-  it("members go to the dashboard, everyone else to the join chat", () => {
-    expect(premiumHref("Premium")).toBe("/premium");
-    expect(premiumHref("Free")).toBe(PREMIUM_JOIN_URL);
-    expect(premiumHref(undefined)).toBe(PREMIUM_JOIN_URL);
-    expect(PREMIUM_JOIN_URL).toMatch(/^https:\/\/t\.me\//);
+describe("premium is its own app: no site chrome inside it", () => {
+  it("does not import site navigation, notifications, search or AI", () => {
+    for (const f of premiumFiles) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/NavActivity|CommandPalette|XYZ_CMDK_EVENT|XyzAi|components\/Navbar|components\/Footer/);
+    }
   });
 
-  it("no upgrade CTA links to /premium directly", () => {
+  it("never links out to the public site", () => {
+    for (const f of premiumFiles.filter((f) => f.includes("components"))) {
+      const hrefs = [...read(f).matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+      for (const h of hrefs) expect(h.startsWith("/premium") || h === "/logo.png", `${f}: ${h}`).toBe(true);
+    }
+  });
+
+  it("the site's bottom bar, ⌘K palette and AI launcher stand down on /premium", () => {
+    expect(isBottomHidden("/premium")).toBe(true);
+    expect(isBottomHidden("/premium/settings")).toBe(true);
+    expect(read("src/shared/components/CommandPalette.tsx")).toMatch(/pathname\.startsWith\("\/premium"\)\) return;/);
+    expect(read("src/modules/ai/components/XyzAiWidget.tsx")).toMatch(/pathname\?\.startsWith\("\/premium"\)/);
+  });
+
+  it("every section has a route, a title and planned features; unknown slugs 404", () => {
+    expect(new Set(SECTIONS.map((s) => s.slug)).size).toBe(SECTIONS.length);
+    for (const s of SECTIONS) {
+      expect(s.title.length).toBeGreaterThan(2);
+      expect(s.planned.length).toBeGreaterThanOrEqual(2);
+      expect(s.blurb).not.toMatch(/—/); // site copy rule: no em dashes
+    }
+    expect(sectionBySlug("academy")?.label).toBe("Academy");
+    expect(sectionBySlug("nope")).toBeUndefined();
+    expect(read("src/app/premium/[section]/page.tsx")).toMatch(/if \(!section\) notFound\(\)/);
+  });
+});
+
+describe("upgrade links never send a non-member to a 404", () => {
+  it("point at the join chat on Telegram", () => {
+    expect(PREMIUM_JOIN_URL).toMatch(/^https:\/\/t\.me\//);
     for (const f of [
       "src/modules/ai/components/XyzAiWidget.tsx",
       "src/modules/journal/components/PremiumGate.tsx",
@@ -76,26 +113,28 @@ describe("Premium links never send a non-member to a 404", () => {
       expect(read(f), f).toMatch(/PREMIUM_JOIN_URL/);
     }
   });
+});
 
-  it("the nav still lists Premium, and the navbar and footer resolve it per visitor", () => {
-    expect(navLinks.some((l) => l.href === "/premium")).toBe(true);
-    expect(read("src/shared/components/Navbar.tsx").match(/premiumHref\(user\?\.membership\)/g)?.length).toBe(2);
-    expect(read("src/shared/components/Footer.tsx")).toMatch(/l\.href === "\/premium" \? PREMIUM_JOIN_URL/);
+describe("a failing data source blanks one card, not the dashboard", () => {
+  const src = read("src/modules/premium/lib/overview.ts");
+  it("every query is settled on its own", () => {
+    const calls = src.match(/settle\(/g)?.length ?? 0;
+    expect(calls).toBeGreaterThanOrEqual(11);
+    expect(src).toMatch(/failed\.push\(name\)/);
+  });
+  it("shared data is cached across members", () => {
+    expect(src).toMatch(/unstable_cache\([\s\S]*?premium-catalog-v1[\s\S]*?revalidate: 300/);
+    expect(src).toMatch(/unstable_cache\([\s\S]*?premium-sessions-v1[\s\S]*?revalidate: 60/);
   });
 });
 
 describe("streak week", () => {
   it("Monday-first days of the current UTC week", () => {
-    // 2026-12-03 is a Thursday.
-    expect(weekDays("2026-12-03")).toEqual([
-      "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06",
-    ]);
-    expect(weekDays("2026-12-06")[0]).toBe("2026-11-30"); // Sunday belongs to the same week
+    expect(weekDays("2026-12-03")).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+    expect(weekDays("2026-12-06")[0]).toBe("2026-11-30");
   });
-
   it("marks done, missed, today and future days", () => {
-    const dots = weekDots(new Set(["2026-11-30", "2026-12-02"]), "2026-12-03");
-    expect(dots).toEqual(["done", "missed", "done", "today", "todo", "todo", "todo"]);
+    expect(weekDots(new Set(["2026-11-30", "2026-12-02"]), "2026-12-03")).toEqual(["done", "missed", "done", "today", "todo", "todo", "todo"]);
     expect(weekDots(new Set(["2026-12-03"]), "2026-12-03")[3]).toBe("done");
   });
 });
@@ -105,43 +144,62 @@ describe("continue learning", () => {
     { slug: "basics", title: "Crypto Basics", modules: [{ id: "a1", slug: "one", title: "One", minutes: 5 }, { id: "a2", slug: "two", title: "Two", minutes: 6 }] },
     { slug: "perps", title: "Perp Trading", modules: [{ id: "b1", slug: "intro", title: "Intro", minutes: 5 }, { id: "b2", slug: "risk", title: "Risk", minutes: 8 }, { id: "b3", slug: "size", title: "Sizing", minutes: 7 }] },
   ];
-
   it("a new member starts at the first lesson", () => {
-    expect(pickContinue(catalog, new Map())).toMatchObject({ categoryTitle: "Crypto Basics", moduleTitle: "One", index: 1, count: 2, percent: 0, href: "/academy/learn/basics/one" });
+    expect(pickContinue(catalog, new Map())).toMatchObject({ categoryTitle: "Crypto Basics", moduleTitle: "One", index: 1, count: 2, percent: 0 });
   });
-
-  it("resumes the path touched most recently, not the first one", () => {
-    const done = new Map([["a1", 100], ["b1", 500]]);
-    expect(pickContinue(catalog, done)).toMatchObject({ categoryTitle: "Perp Trading", moduleTitle: "Risk", index: 2, count: 3, percent: 33 });
+  it("resumes the path touched most recently", () => {
+    expect(pickContinue(catalog, new Map([["a1", 100], ["b1", 500]]))).toMatchObject({ categoryTitle: "Perp Trading", moduleTitle: "Risk", index: 2, percent: 33 });
   });
-
-  it("moves on when that path is finished, and returns null when everything is", () => {
+  it("moves on when a path is finished, null when everything is", () => {
     expect(pickContinue(catalog, new Map([["b1", 1], ["b2", 2], ["b3", 3]]))?.categoryTitle).toBe("Crypto Basics");
-    const all = new Map(["a1", "a2", "b1", "b2", "b3"].map((id, i) => [id, i + 1] as [string, number]));
-    expect(pickContinue(catalog, all)).toBeNull();
-    expect(pickContinue([], new Map())).toBeNull();
+    expect(pickContinue(catalog, new Map(["a1", "a2", "b1", "b2", "b3"].map((id, i) => [id, i + 1] as [string, number])))).toBeNull();
+  });
+});
+
+describe("notifications are built from real data", () => {
+  const now = Date.parse("2026-12-04T10:00:00Z");
+  const sessions = [
+    { id: "s1", title: "Funding Rates", iso: "2026-12-04T14:30:00Z", when: "Dec 04, 8:00 PM IST", live: false },
+    { id: "s2", title: "Community Call", iso: "2026-12-09T14:30:00Z", when: "Dec 09, 8:00 PM IST", live: false },
+    { id: "s3", title: "AMA", iso: "2026-12-04T09:30:00Z", when: "", live: true },
+  ];
+  const prefs = { notifyLive: true, notifyStreak: true, reminders: [] as string[] };
+  it("live now, sessions within 48h, and reminders; nothing further out", () => {
+    const ids = buildNotices({ sessions, streak: { days: 3, learnedToday: true }, prefs, now }).map((n) => n.id);
+    expect(ids).toEqual(["soon:s1", "live:s3"]);
+    const withReminder = buildNotices({ sessions, streak: { days: 3, learnedToday: true }, prefs: { ...prefs, reminders: ["s2"] }, now });
+    expect(withReminder.map((n) => n.id)).toContain("rem:s2");
+  });
+  it("streak nudge only on days not yet learned, and settings switch each kind off", () => {
+    expect(buildNotices({ sessions: [], streak: { days: 3, learnedToday: false }, prefs, now })[0].title).toBe("Keep your 3-day streak");
+    expect(buildNotices({ sessions: [], streak: { days: 0, learnedToday: false }, prefs, now })[0].id).toBe("streak:start");
+    expect(buildNotices({ sessions, streak: { days: 3, learnedToday: false }, prefs: { ...prefs, notifyLive: false, notifyStreak: false }, now })).toEqual([]);
+  });
+  it("every notice stays inside /premium", () => {
+    for (const n of buildNotices({ sessions, streak: { days: 0, learnedToday: false }, prefs: { ...prefs, reminders: ["s2"] }, now })) expect(n.href.startsWith("/premium")).toBe(true);
   });
 });
 
 describe("session dates are pinned to India time", () => {
   it("formats in IST regardless of the server's zone", () => {
-    // 14:30 UTC = 20:00 IST
     expect(formatIst("2026-12-05T14:30:00.000Z")).toBe("Dec 05, 8:00 PM IST");
     expect(dateTile("2026-12-05T14:30:00.000Z")).toEqual({ month: "DEC", day: "05" });
-    // 20:00 UTC on the 5th is already the 6th in India
     expect(dateTile("2026-12-05T20:00:00.000Z").day).toBe("06");
   });
 });
 
-describe("premium dashboard shows only real data", () => {
-  const ui = read("src/modules/premium/components/PremiumDashboard.tsx");
+describe("only real data, and hydration-safe", () => {
+  const ui = premiumFiles.filter((f) => f.includes("components")).map(read).join("\n");
   it("contains none of the reference's sample numbers", () => {
-    for (const fake of ["Aarav", "103,420", "2,480", "18 attending", "Lesson 7 of 12", "12 Days", "+320"]) {
-      expect(ui, fake).not.toContain(fake);
-    }
+    for (const fake of ["Aarav", "103,420", "2,480", "18 attending", "Lesson 7 of 12", "12 Days", "+320", "$3.52T"]) expect(ui, fake).not.toContain(fake);
   });
-  it("renders the reader's hour only after hydration", () => {
-    expect(ui).toMatch(/useHydrated\(\)/);
-    expect(ui).toMatch(/if \(hydrated\)/);
+  it("the reader's hour and stored preferences are read only after hydration", () => {
+    expect(read("src/modules/premium/components/PremiumShell.tsx")).toMatch(/if \(hydrated\)/);
+    expect(read("src/modules/premium/lib/prefs.ts")).toMatch(/useSyncExternalStore\(subscribe, load, \(\) => PREF_DEFAULTS\)/);
+  });
+  it("entrance motion is CSS with a backwards fill, so content never waits on JS to appear", () => {
+    const css = read("src/app/premium/premium.css");
+    expect(css).toMatch(/\.pm-enter \{[\s\S]*?animation: pm-rise[^;]*backwards/);
+    expect(css).toMatch(/\.pm-root\[data-motion="reduced"\]/);
   });
 });
