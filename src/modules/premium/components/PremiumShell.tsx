@@ -15,6 +15,7 @@ import { SECTIONS, sectionHref, type PremiumSection } from "../lib/sections";
 import { usePremiumPrefs, setPremiumPrefs } from "../lib/prefs";
 import { buildNotices, type PremiumNotice } from "../lib/notifications";
 import { Icon3D } from "./Icon3D";
+import { InstallMenuItem } from "./InstallApp";
 
 const NAV_ICON: Record<string, React.ElementType> = {
   academy: GraduationCap, community: Users, live: Radio, research: ChartNoAxesColumnIncreasing, airdrops: Gem,
@@ -258,6 +259,7 @@ function AccountMenu({ data }: { data: PremiumShellData }) {
           </div>
           <Link href="/premium/settings" role="menuitem" onClick={close}><Settings /> Settings</Link>
           <button type="button" role="menuitem" onClick={toggle}>{dark ? <Sun /> : <Moon />} {dark ? "Light theme" : "Dark theme"}</button>
+          <InstallMenuItem onDone={close} />
           <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })}><LogOut /> Sign out</button>
         </div>
       )}

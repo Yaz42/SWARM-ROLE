@@ -3750,3 +3750,82 @@
     font-size: calc(100vw / 104.5) !important;
   }
 }
+
+/* ═══ Waitlist page (non-members at /premium) ═══ */
+.pm-wait { display: block; }
+.pm-wait-scroll { height: 100%; overflow-y: auto; }
+.pm-wait-inner {
+  display: grid; gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; align-items: start;
+}
+@media (min-width: 1024px) { .pm-wait-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 33rem); padding-top: 4rem; gap: 3rem; } }
+.pm-wait-hero { position: relative; }
+.pm-wait-brand { display: flex; align-items: center; gap: 0.75rem; font-size: 1.25rem; font-weight: 800; }
+.pm-wait-brand img { width: 3.25rem; height: 3.25rem; object-fit: contain; }
+.pm-wait-brand b { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.3rem; color: var(--gold-text); }
+.pm-wait-brand b svg { width: 1.125rem; height: 1.125rem; }
+.pm-wait-hero h1 { margin-top: 1.75rem; font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.05; font-weight: 900; letter-spacing: -0.035em; }
+.pm-wait-hero > p { margin-top: 1rem; max-width: 32rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink-2); }
+.pm-wait-perks { display: grid; gap: 0.75rem; margin-top: 2rem; }
+@media (min-width: 640px) { .pm-wait-perks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pm-wait-perks li {
+  display: flex; align-items: center; gap: 0.85rem; padding: 0.9rem 1rem; border-radius: 1rem;
+  background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--card-shadow);
+}
+.pm-wait-perks b { display: block; font-weight: 800; }
+.pm-wait-perks small { display: block; font-size: 0.875rem; color: var(--ink-3); }
+.pm-wait-perk-icon { width: 2.5rem; height: 2.5rem; }
+.pm-wait-card { padding: 1.5rem 1.5rem 1.25rem; }
+.pm-wait-card h2 { font-size: 1.375rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 1rem; }
+.pm-w-grid { display: grid; gap: 0.9rem; }
+@media (min-width: 640px) { .pm-w-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pm-w-field { display: grid; gap: 0.35rem; }
+.pm-w-field label, .pm-w-fieldset legend { font-size: 0.9375rem; font-weight: 700; }
+.pm-w-hint { font-size: 0.8125rem; color: var(--ink-3); }
+.pm-w-err { font-size: 0.8125rem; font-weight: 600; color: #d6342c; }
+.dark .pm-w-err { color: #ff7b72; }
+.pm-w-server { margin-top: 0.75rem; }
+.pm-w-fieldset { margin-top: 1.1rem; border: 0; padding: 0; }
+.pm-w-fieldset legend { margin-bottom: 0.5rem; }
+.pm-w-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; outline: none; }
+.pm-w-option {
+  display: grid; padding: 0.65rem 0.8rem; border-radius: 0.85rem; cursor: pointer;
+  border: 1.5px solid var(--card-border); background: var(--bg); transition: border-color 150ms, background 150ms;
+}
+.pm-w-option input, .pm-w-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.pm-w-option b { font-size: 0.9375rem; }
+.pm-w-option small { font-size: 0.8125rem; color: var(--ink-3); }
+.pm-w-option.is-on { border-color: #e8b23a; background: color-mix(in srgb, #e8b23a 10%, var(--card)); }
+.pm-w-option:has(input:focus-visible), .pm-w-chip:has(input:focus-visible) { outline: 2px solid #e8b23a; outline-offset: 2px; }
+.pm-w-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; outline: none; }
+.pm-w-chip {
+  position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.5rem 0.9rem; border-radius: 999px; cursor: pointer;
+  font-size: 0.9375rem; font-weight: 700; border: 1.5px solid var(--card-border); background: var(--bg); transition: all 150ms;
+}
+.pm-w-chip svg { width: 0.95rem; height: 0.95rem; }
+.pm-w-chip.is-on { border-color: #e8b23a; background: color-mix(in srgb, #e8b23a 14%, var(--card)); }
+.pm-wait-card .pm-w-grid + .pm-w-field, .pm-wait-card .pm-w-fieldset + .pm-w-grid { margin-top: 1.1rem; }
+.pm-wait-card .pm-w-grid + .pm-w-field { margin-top: 0.9rem; }
+.pm-w-textarea { height: auto; padding: 0.7rem 0.9rem; resize: vertical; min-height: 5rem; }
+select.pm-input { appearance: auto; }
+.pm-w-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pm-w-submit { width: 100%; height: 3rem; margin-top: 1.25rem; font-size: 1.0625rem; }
+.pm-w-privacy { display: flex; align-items: flex-start; gap: 0.4rem; margin-top: 0.85rem; font-size: 0.8125rem; color: var(--ink-3); }
+.pm-w-privacy svg { width: 1rem; height: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+.pm-wait-done { text-align: center; padding: 1.5rem 0.5rem; }
+.pm-wait-done-icon { width: 5rem; height: 5rem; margin: 0 auto; display: block; }
+.pm-wait-done h2 { margin-top: 1rem; }
+.pm-wait-done p { color: var(--ink-2); line-height: 1.55; }
+
+/* ═══ Install the Premium app ═══ */
+.pm-install-lead { margin-bottom: 0.9rem; }
+.pm-install-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.pm-install-icon { width: 3.5rem; height: 3.5rem; border-radius: 0.9rem; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.5); }
+.pm-install-steps { display: grid; gap: 0.35rem; padding-left: 1.1rem; list-style: decimal; font-size: 0.9375rem; color: var(--ink-2); }
+.pm-inline-icon { display: inline; width: 1rem; height: 1rem; vertical-align: -0.15rem; }
+.pm-install-ok { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: #0a7a3e; }
+.dark .pm-install-ok { color: #36d07a; }
+.pm-install-ok svg { width: 1.125rem; height: 1.125rem; }
+/* Running as the installed app: respect the notch and home indicator */
+@media (display-mode: standalone) {
+  .pm-main { padding-top: max(0.625rem, env(safe-area-inset-top)); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}

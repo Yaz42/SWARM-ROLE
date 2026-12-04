@@ -16,7 +16,7 @@ const walk = (dir: string): string[] =>
   });
 // The members-only app. PremiumLock and PremiumBadge also live in the module
 // but are PUBLIC-site components (the research paywall, the name badge).
-const SITE_PARTS = /PremiumLock|PremiumBadge|modules\/premium\/index\.ts/;
+const SITE_PARTS = /PremiumLock|PremiumBadge|WaitlistAdmin|modules\/premium\/index\.ts/;
 const premiumFiles = [...walk("src/app/premium"), ...walk("src/modules/premium")].filter((f) => /\.tsx?$/.test(f) && !SITE_PARTS.test(f));
 
 describe("who can open /premium", () => {
@@ -30,24 +30,35 @@ describe("who can open /premium", () => {
 
   it("every premium route checks membership on the server before rendering", () => {
     const pages = premiumFiles.filter((f) => /src\/app\/premium\/.*(page|layout)\.tsx$/.test(f));
-    expect(pages.length).toBeGreaterThanOrEqual(4); // layout, overview, [section], settings
+    expect(pages.length).toBeGreaterThanOrEqual(5); // layout, overview, member layout, [section], settings
     for (const f of pages) {
       const src = read(f);
       expect(src, f).toMatch(/getPremiumMember\(\)/);
-      expect(src, f).toMatch(/notFound\(\)/);
       expect(src, f).not.toMatch(/^"use client"/m);
     }
+    // Sub-pages are members-only; /premium itself shows non-members the waitlist.
+    for (const f of pages.filter((f) => f.includes("(member)"))) expect(read(f), f).toMatch(/notFound\(\)/);
+    // The member-only layout sits outside its loading boundary, so the 404 is a
+    // real status and not a streamed soft 404.
+    expect(read("src/app/premium/(member)/layout.tsx")).toMatch(/if \(!\(await getPremiumMember\(\)\)\) notFound\(\);/);
+    const overview = read("src/app/premium/(home)/page.tsx");
+    expect(overview).toMatch(/if \(!me\) return <Waitlist \/>/);
+    const layout = read("src/app/premium/layout.tsx");
+    expect(layout).toMatch(/if \(!me\) return <div className=\{fonts\}>\{children\}<\/div>;/);
+    expect(layout.indexOf("if (!me) return")).toBeLessThan(layout.indexOf("getShellData("));
   });
 
   it("the session is read once per request (React cache), not per caller", () => {
     expect(read("src/modules/premium/lib/overview.ts")).toMatch(/export const getPremiumMember = cache\(/);
   });
 
-  it("nothing premium-specific is sent before the check: metadata is gated, loading is the generic skeleton", () => {
+  it("metadata: the waitlist title only on /premium, the app manifest only for members", () => {
     const layout = read("src/app/premium/layout.tsx");
-    expect(layout).toMatch(/export async function generateMetadata[\s\S]*?if \(!\(await getPremiumMember\(\)\)\) return \{\};/);
     expect(layout).not.toMatch(/export const metadata/);
-    const loading = read("src/app/premium/loading.tsx");
+    expect(layout).toMatch(/if \(!\(await getPremiumMember\(\)\)\) return \{ robots \};/);
+    expect(layout).toMatch(/manifest: "\/premium\/manifest\.webmanifest"/);
+    expect(read("src/app/premium/(home)/page.tsx")).toMatch(/Join the Premium waitlist/);
+    const loading = read("src/app/premium/(member)/loading.tsx");
     expect(loading).toMatch(/<RouteSkeleton \/>/);
     expect(loading).not.toMatch(/pm-|Premium"/);
   });
@@ -94,7 +105,7 @@ describe("premium is its own app: no site chrome inside it", () => {
     }
     expect(sectionBySlug("academy")?.label).toBe("Academy");
     expect(sectionBySlug("nope")).toBeUndefined();
-    expect(read("src/app/premium/[section]/page.tsx")).toMatch(/if \(!section\) notFound\(\)/);
+    expect(read("src/app/premium/(member)/[section]/page.tsx")).toMatch(/if \(!section\) notFound\(\)/);
   });
 });
 
@@ -201,5 +212,75 @@ describe("only real data, and hydration-safe", () => {
     const css = read("src/app/premium/premium.css");
     expect(css).toMatch(/\.pm-enter \{[\s\S]*?animation: pm-rise[^;]*backwards/);
     expect(css).toMatch(/\.pm-root\[data-motion="reduced"\]/);
+  });
+});
+
+// ── Waitlist, member button, installable app ───────────────────────────────
+import { waitlistSchema, normaliseTelegram } from "@modules/premium/lib/waitlist";
+
+describe("waitlist form", () => {
+  const ok = { name: "Riya Sharma", email: "Riya@Example.com ", telegram: "@riya_s", country: "", experience: "beginner", interests: ["academy"], source: "", reason: "", website: "" };
+  it("accepts a valid entry and normalises email and Telegram", () => {
+    const r = waitlistSchema.safeParse(ok);
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.email).toBe("riya@example.com");
+      expect(r.data.telegram).toBe("riya_s");
+    }
+    expect(normaliseTelegram("https://t.me/riya_s")).toBe("riya_s");
+    expect(normaliseTelegram("  @Riya_S ")).toBe("Riya_S");
+  });
+  it("rejects missing or bad required fields with a readable message", () => {
+    for (const bad of [{ name: "" }, { email: "nope" }, { telegram: "ab" }, { experience: "guru" }, { interests: [] }, { reason: "x".repeat(501) }]) {
+      const r = waitlistSchema.safeParse({ ...ok, ...bad });
+      expect(r.success, JSON.stringify(bad)).toBe(false);
+      if (!r.success) expect(r.error.issues[0].message.length).toBeGreaterThan(5);
+    }
+  });
+  it("the honeypot must stay empty", () => {
+    expect(waitlistSchema.safeParse({ ...ok, website: "http://spam" }).success).toBe(false);
+  });
+  it("the API is rate limited per IP and per email, and never reveals a repeat", () => {
+    const api = read("src/app/api/premium/waitlist/route.ts");
+    expect(api).toMatch(/const \{ success \} = await rateLimit\("waitlistIp", ip\);\s*if \(!success\) return/);
+    expect(api).toMatch(/rateLimit\("waitlistEmail", d\.email\)/);
+    expect(api).toMatch(/premiumWaitlist\.upsert\(\{\s*where: \{ email: d\.email \}/);
+    expect(api).toMatch(/if \(d\.website\) return ok/);
+  });
+  it("only staff with users:manage can read or change it", () => {
+    const admin = read("src/app/api/admin/premium-waitlist/route.ts");
+    expect(admin.match(/requirePermission\("users:manage"\)/g)?.length).toBe(2);
+    expect(admin).toMatch(/"Cache-Control": "private, no-store"/);
+    expect(admin).toMatch(/recordAudit\(actor, "waitlist\.status"/);
+    expect(read("src/modules/dashboard/components/DashboardClient.tsx")).toMatch(/\{ id: "waitlist", label: "Waitlist", perm: "users:manage" \}/);
+  });
+});
+
+describe("the site shows Premium only to members", () => {
+  it("navbar, mobile drawer and app menu link /premium only for members and Super Admins", () => {
+    const nav = read("src/shared/components/Navbar.tsx");
+    expect(nav).toMatch(/const canOpenPremium = isPremium \|\| Boolean\(user\?\.isSuperAdmin\);/);
+    expect(nav.match(/\{canOpenPremium && \(/g)?.length).toBe(2);
+    expect(read("src/shared/components/AppMenu.tsx")).toMatch(/\(user\?\.membership === "Premium" \|\| user\?\.isSuperAdmin\) && row\("\/premium"/);
+  });
+});
+
+describe("the installable Premium app", () => {
+  const manifest = JSON.parse(read("public/premium/manifest.webmanifest"));
+  it("is its own app, scoped to /premium only", () => {
+    expect(manifest.id).toBe("/premium");
+    expect(manifest.scope).toBe("/premium");
+    expect(manifest.start_url.startsWith("/premium")).toBe(true);
+    expect(manifest.display).toBe("standalone");
+    for (const s of manifest.shortcuts ?? []) expect(s.url.startsWith("/premium")).toBe(true);
+  });
+  it("has the icons a home screen needs, and they exist", () => {
+    const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
+    expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+    expect(manifest.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+    for (const i of manifest.icons) expect(statSync(resolve(root, "public", i.src.replace(/^\//, ""))).size).toBeGreaterThan(1000);
+  });
+  it("the site's install banner stands down on /premium", () => {
+    expect(read("src/modules/notifications/components/PwaSetup.tsx")).toMatch(/if \(window\.location\.pathname\.startsWith\("\/premium"\)\) return;\s*e\.preventDefault\(\)/);
   });
 });

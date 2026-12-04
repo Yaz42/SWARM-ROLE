@@ -5,6 +5,40 @@ changed, components changed, design improvements, performance improvements.
 
 ---
 
+## 2026-12-04 (199) — Premium: waitlist for non-members, Premium button for members, installable Premium app
+
+- **Waitlist at `/premium` for everyone without Premium.** The link is shared by hand and is
+  in no menu. Non-members see a form instead of a 404.
+  - Fields: name, email, Telegram (normalised from `@name` or a `t.me` link), country,
+    experience, interests, where they heard about it, and why they want to join.
+  - Signed-in visitors get it prefilled, and a "You are on the list" state if they already
+    applied.
+  - `POST /api/premium/waitlist` is protected by two rate-limit keys (5/h per IP, 3/day per
+    email) and a honeypot. It upserts on email (a resubmission updates the row and keeps the
+    staff status) and answers the same either way.
+  - New `PremiumWaitlist` model.
+- **Admin → Waitlist tab** (`users:manage`): filter by status, a Telegram button per person,
+  new → contacted → approved/declined (audited as `waitlist.status`), and CSV export.
+  Emails are masked until clicked.
+- **Member-only pages stay 404 for non-members, with a real status code.**
+  - Settings and the sections moved into a `(member)` route group whose layout sits outside
+    its loading boundary. Before this they returned 200 with a streamed not-found.
+  - The waitlist title is set by the `/premium` page only, so those 404s carry the site's
+    default `<title>`.
+- **Premium button for members.** Navbar, mobile drawer and app menu show "Premium" only to
+  Premium members and Super Admins. Everyone else sees no link to it anywhere.
+- **Installable XYZ Premium app.**
+  - Its own manifest (`public/premium/manifest.webmanifest`): `id` and `scope` are
+    `/premium`, so the home-screen app opens Premium only, never the full site.
+  - Own icons, iOS meta, and an install flow (`lib/install.ts`): an "Install Premium app"
+    item in the account menu, plus Settings → Premium app with one-tap install on
+    Chrome/Edge/Android and Safari steps on iPhone.
+  - The site's own install banner stands down on `/premium`, so the wrong app is never
+    offered there.
+- Tests: `premium-dashboard.test.ts` grows to 34.
+
+---
+
 ## 2026-12-04 (198) — Premium: members-only dashboard, built as its own app
 
 The owner-approved premium Overview on real data, as a separate members-only app with

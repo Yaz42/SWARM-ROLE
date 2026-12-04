@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- static app icon from /public. */
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -8,6 +10,7 @@ import { useHydrated } from "@shared/hooks/useClientFlag";
 import { usePremiumPrefs, setPremiumPrefs } from "../lib/prefs";
 import { Icon3D } from "./Icon3D";
 import { Avatar } from "./PremiumShell";
+import { InstallPanel } from "./InstallApp";
 
 type User = { name: string; username: string | null; email: string; image: string | null; membership: string };
 
@@ -101,7 +104,7 @@ export function PremiumSettings({ user, supportUrl }: { user: User; supportUrl: 
   return (
     <div className="pm-settings">
       <nav className="pm-set-nav" aria-label="Settings sections">
-        {[["profile", "Profile"], ["appearance", "Appearance"], ["notifications", "Notifications"], ["membership", "Membership"], ["security", "Security"]].map(([id, label]) => (
+        {[["profile", "Profile"], ["app", "Premium app"], ["appearance", "Appearance"], ["notifications", "Notifications"], ["membership", "Membership"], ["security", "Security"]].map(([id, label]) => (
           <a key={id} href={`#${id}`}>{label}</a>
         ))}
       </nav>
@@ -136,6 +139,14 @@ export function PremiumSettings({ user, supportUrl }: { user: User; supportUrl: 
             </div>
             {saving === "error" && <p className="pm-set-error" role="alert">{error}</p>}
           </form>
+        </Card>
+
+        <Card id="app" icon={<Icon3D kind="rocket" tone="gold" className="pm-set-icon" />} title="Premium app">
+          <p className="pm-set-hint pm-install-lead">Install XYZ Premium on your phone or computer. It opens straight to Premium, on its own, without the rest of the website.</p>
+          <div className="pm-install-row">
+            <img src="/premium/app-192.png" alt="" className="pm-install-icon" />
+            <InstallPanel />
+          </div>
         </Card>
 
         <Card id="appearance" icon={<Icon3D kind="settings" tone="slate" className="pm-set-icon" />} title="Appearance">
