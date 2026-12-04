@@ -5,6 +5,49 @@ changed, components changed, design improvements, performance improvements.
 
 ---
 
+## 2026-12-04 (200) — Premium: a member dashboard members can use and manage
+
+Owner review on the preview deploy: members (not just after onboarding) must not see the
+waitlist-era extras, the dashboard must showcase the team's work, members must be able to
+manage it, and it must work well on phones.
+
+- **Removed for members:** sidebar promo card, Your Learning Paths, Quick Access and the XYZ
+  Labs card, along with the date switch that kept them until 1 January. 34 dead CSS classes
+  were purged (181 rules).
+- **Hero is a member briefing.** It keeps the same art and design (or the uploaded banner),
+  with the eyebrow "XYZ CRYPTO PREMIUM · MEMBER" and the headline "Alpha · Research · Live ·
+  Edge".
+  - Live fact chips: posts published this week, the next live session, the member's streak.
+  - Buttons: "Latest Alpha" (jumps to the card) and "Customize".
+- **The team's work, from the database:**
+  - **Alpha & Research:** the latest 5 posts. Premium posts are badged, and the lead post
+    shows its excerpt.
+  - **Airdrop Desk:** `/points` updates, pinned first, with the program tag.
+  - Both are cached for 2 minutes across members.
+- **Members manage it themselves:**
+  - **Watchlist:** up to 4 of the ticker's 10 coins on the top bar.
+  - **Cards:** show or hide 8 cards from the Customize panel, which opens from the hero, the
+    ticker and the rail. Saved on the device and sanitised.
+  - **Daily XP goal:** editable on Today's Goal (20/50/100/150, through the existing
+    `PATCH /api/academy/me`).
+- **Layout:** the one-screen fit is gone. The page scrolls, with a sticky right rail on
+  desktop, a two-column rail on tablets, and a single column on phones.
+- **Phones:**
+  - An app-style bottom tab bar (Home, Academy, Live, Research, More).
+  - Compact hero with two equal buttons, 2×2 stats, a scrollable watchlist and full-width
+    lesson art.
+  - The profile card is dropped (the header already shows it).
+- **Bug fixed:** the site's `PauseOffscreenAnimations` pauses every `<section>` off screen.
+  That left premium cards below the fold frozen at the first frame of their entrance
+  (invisible). One-shot entrances are now exempt; idle loops still pause.
+- **Checked:**
+  - No clipping at 10 sizes from 320 to 1920 px, in both themes.
+  - No horizontal overflow at 8 widths.
+  - The lesson art never overlaps its text (checked at 7 widths).
+- Tests: `premium-dashboard.test.ts` (50).
+
+---
+
 ## 2026-12-04 (199) — Premium: waitlist for non-members, Premium button for members, installable Premium app
 
 - **Waitlist at `/premium` for everyone without Premium.** The link is shared by hand and is

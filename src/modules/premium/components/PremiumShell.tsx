@@ -229,81 +229,7 @@ function Sidebar({
         {SECTIONS.map(item)}
       </nav>
 
-      {!data.onboarded && (
-        <>
-          <img
-            src="/premium/swoosh-light.webp"
-            alt=""
-            className="pm-only-light pm-swoosh"
-          />
-          <div className="pm-promo">
-            <div className="pm-promo-title">
-              <Crown
-                className="h-7 w-7"
-                fill="currentColor"
-                strokeWidth={1.5}
-              />{" "}
-              XYZ Premium
-            </div>
-            <ul className="pm-only-light-block">
-              {[
-                "Full Academy Access",
-                "Exclusive Rewards",
-                "Early Product Access",
-                "Partner Benefits",
-              ].map((t) => (
-                <li key={t}>
-                  <Check className="pm-promo-check" strokeWidth={3.4} />
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <p className="pm-only-dark-block pm-promo-text">
-              Full access to Academy, Research, Rewards, Early Access and more.
-            </p>
-            <img
-              src="/premium/promo-light.webp"
-              alt=""
-              className="pm-only-light pm-promo-img"
-            />
-            <svg
-              viewBox="0 0 260 80"
-              preserveAspectRatio="none"
-              className="pm-promo-mtn"
-              aria-hidden
-            >
-              <defs>
-                <linearGradient id="pmGoldA" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#fff2b8" />
-                  <stop offset=".45" stopColor="#f2bf45" />
-                  <stop offset="1" stopColor="#9a6410" />
-                </linearGradient>
-                <linearGradient id="pmGoldB" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#ffe9a0" />
-                  <stop offset="1" stopColor="#b77a14" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0 80 L60 66 L120 58 L170 40 L205 12 L232 34 L260 26 L260 80Z"
-                fill="url(#pmGoldA)"
-                opacity=".55"
-              />
-              <path
-                d="M40 80 L110 64 L170 52 L205 12 L220 46 L260 40 L260 80Z"
-                fill="url(#pmGoldB)"
-                opacity=".8"
-              />
-              <path
-                d="M0 74 C 60 70, 130 62, 205 14"
-                stroke="#ffe6a0"
-                strokeWidth="1.2"
-                fill="none"
-                opacity=".9"
-              />
-            </svg>
-          </div>
-        </>
-      )}
+
 
       <div className="pm-me">
         <span className="pm-me-avatar">
@@ -689,7 +615,7 @@ export function PremiumShell({
 
   return (
     <div
-      className={`pm-root pm-page${data.onboarded ? " pm-onboarded" : ""}`}
+      className="pm-root pm-page pm-dash"
       data-motion={prefs.motion}
     >
       <Sidebar
@@ -707,7 +633,7 @@ export function PremiumShell({
         />
       )}
 
-      <div className={`pm-main${overview ? " pm-fit" : ""}`}>
+      <div className="pm-main">
         <header className="pm-top">
           <button
             type="button"
@@ -752,6 +678,25 @@ export function PremiumShell({
         </header>
         {children}
       </div>
+
+      {/* Phones: an app-style tab bar (the installed Premium app feels native). */}
+      <nav className="pm-tabbar" aria-label="Premium">
+        {[
+          { href: "/premium", label: "Home", Icon: Home },
+          { href: "/premium/academy", label: "Academy", Icon: GraduationCap },
+          { href: "/premium/live", label: "Live", Icon: Radio },
+          { href: "/premium/research", label: "Research", Icon: ChartNoAxesColumnIncreasing },
+        ].map(({ href, label, Icon }) => (
+          <Link key={href} href={href} className={pathname === href ? "is-active" : ""} aria-current={pathname === href ? "page" : undefined}>
+            <Icon strokeWidth={1.9} />
+            <span>{label}</span>
+          </Link>
+        ))}
+        <button type="button" onClick={() => setMenu(true)}>
+          <Menu strokeWidth={1.9} />
+          <span>More</span>
+        </button>
+      </nav>
 
       <SearchDialog
         data={data}

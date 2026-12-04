@@ -16,10 +16,37 @@ export type PremiumPrefs = {
   notifyStreak: boolean;
   reminders: string[]; // live session ids
   seen: string[]; // notification ids already opened
+  watchlist: string[]; // coin symbols on the ticker, in order (max 4)
+  hidden: string[]; // dashboard cards the member switched off
 };
 
+/** Coins the shared ticker carries (api/ticker COINS). */
+export const WATCHABLE = ["BTC", "ETH", "SOL", "SUI", "HYPE", "BNB", "XRP", "DOGE", "AVAX", "LINK"] as const;
+export const WATCH_MAX = 4;
+
+/** Dashboard cards a member can show or hide (Customize). */
+export const CARDS = [
+  { id: "learn", label: "Continue Learning" },
+  { id: "live", label: "Next Live Session" },
+  { id: "alpha", label: "Alpha & Research" },
+  { id: "desk", label: "Airdrop Desk" },
+  { id: "pulse", label: "Market Pulse" },
+  { id: "goal", label: "Today's Goal" },
+  { id: "week", label: "Your Week" },
+  { id: "events", label: "Upcoming Events" },
+] as const;
+export type CardId = (typeof CARDS)[number]["id"];
+
 const KEY = "xyz.premium.v1";
-export const PREF_DEFAULTS: PremiumPrefs = { motion: "full", notifyLive: true, notifyStreak: true, reminders: [], seen: [] };
+export const PREF_DEFAULTS: PremiumPrefs = {
+  motion: "full",
+  notifyLive: true,
+  notifyStreak: true,
+  reminders: [],
+  seen: [],
+  watchlist: ["BTC", "ETH", "SOL"],
+  hidden: [],
+};
 
 let current: PremiumPrefs | null = null;
 const listeners = new Set<() => void>();
@@ -33,6 +60,12 @@ function sanitize(raw: unknown): PremiumPrefs {
     notifyStreak: r.notifyStreak !== false,
     reminders: ids(r.reminders),
     seen: ids(r.seen),
+    watchlist: (() => {
+      const w = Array.isArray(r.watchlist) ? r.watchlist.filter((x): x is string => (WATCHABLE as readonly string[]).includes(x as string)) : [];
+      const uniq = [...new Set(w)].slice(0, WATCH_MAX);
+      return uniq.length ? uniq : [...PREF_DEFAULTS.watchlist];
+    })(),
+    hidden: Array.isArray(r.hidden) ? r.hidden.filter((x): x is string => CARDS.some((c) => c.id === x)) : [],
   };
 }
 

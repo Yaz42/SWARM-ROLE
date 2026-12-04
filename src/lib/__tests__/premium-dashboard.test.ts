@@ -333,30 +333,43 @@ describe("hero banner upload (Admin → Premium)", () => {
   });
 });
 
-describe("waitlist-period extras go away once onboarding starts", () => {
-  it("is tied to the waitlist deadline", () => {
-    expect(read("src/modules/premium/lib/overview.ts")).toMatch(/onboarded: !isWaitlistOpen\(Date\.now\(\)\)/);
-  });
-  it("hides the promo card, Learning Paths, Quick Access and the Labs card", () => {
-    const ui = read("src/modules/premium/components/PremiumOverview.tsx");
-    expect(ui).toMatch(/\{!onboarded && \(\s*<div className="pm-row pm-row-2">/);
-    expect(ui).toMatch(/\{!onboarded && \(\s*<section className="pm-labs/);
-    expect(read("src/modules/premium/components/PremiumShell.tsx")).toMatch(/\{!data\.onboarded && \(/);
-    expect(read("src/app/premium/premium.css")).toMatch(/\.pm-onboarded \.pm-col \{/);
-  });
-});
 
-describe("after onboarding, the freed space holds real, useful cards", () => {
-  it("Today's Goal, Market Pulse and Your Week replace the waitlist extras", () => {
-    const ui = read("src/modules/premium/components/PremiumOverview.tsx");
-    expect(ui).toMatch(/\{onboarded && <InsightRow data=\{data\} \/>\}/);
-    const cards = read("src/modules/premium/components/InsightCards.tsx");
-    for (const t of ["Today's Goal", "Market Pulse", "Your Week"]) expect(cards).toContain(t);
+describe("member dashboard: useful, real, and member-managed", () => {
+  const ui = read("src/modules/premium/components/PremiumOverview.tsx");
+  it("no waitlist-era extras for members (promo card, Learning Paths, Quick Access, Labs)", () => {
+    expect(ui).not.toMatch(/pm-row-2|pm-labs|Quick Access|Your Learning Paths/);
+    expect(read("src/modules/premium/components/PremiumShell.tsx")).not.toMatch(/pm-promo|pm-swoosh/);
   });
-  it("goal and week come from the member's own Academy data", () => {
+  it("the hero is a member briefing, not the waitlist pitch", () => {
+    expect(ui).toMatch(/XYZ CRYPTO PREMIUM · MEMBER/);
+    expect(ui).toMatch(/pm-hero-facts/);
+  });
+  it("shows the team's work: research/alpha and the airdrop desk, from the database", () => {
     const src = read("src/modules/premium/lib/overview.ts");
-    expect(src).toMatch(/goal: \{ target: profile\?\.dailyGoal \?\? 50/);
-    expect(src).toMatch(/lessons: progress\.filter\(\(p\) => p\.completedAt\.getTime\(\) >= weekStart\)\.length/);
+    expect(src).toMatch(/prisma\.post[\s\S]*?published: true, deletedAt: null/);
+    expect(src).toMatch(/prisma\.pointsUpdate[\s\S]*?pinned: "desc"/);
+    expect(ui).toMatch(/Alpha & Research/);
+    expect(ui).toMatch(/Airdrop Desk/);
+  });
+  it("members manage it themselves: watchlist, which cards show, and their daily goal", () => {
+    expect(ui).toMatch(/Customize your dashboard/);
+    expect(ui).toMatch(/!prefs\.hidden\.includes\(id\)/);
+    const cards = read("src/modules/premium/components/InsightCards.tsx");
+    expect(cards).toMatch(/fetch\("\/api\/academy\/me", \{ method: "PATCH"/);
+  });
+  it("watchlist and hidden cards are sanitised (only known coins and cards, max 4 coins)", async () => {
+    const { WATCHABLE, WATCH_MAX, CARDS } = await import("@modules/premium/lib/prefs");
+    expect(WATCH_MAX).toBe(4);
+    expect(WATCHABLE).toContain("HYPE");
+    expect(CARDS.map((c) => c.id)).toEqual(["learn", "live", "alpha", "desk", "pulse", "goal", "week", "events"]);
+    const src = read("src/modules/premium/lib/prefs.ts");
+    expect(src).toMatch(/\.slice\(0, WATCH_MAX\)/);
+  });
+  it("phones get an app-style tab bar", () => {
+    expect(read("src/modules/premium/components/PremiumShell.tsx")).toMatch(/className="pm-tabbar"/);
+  });
+  it("one-shot entrances are never left paused (invisible) by the site's offscreen pauser", () => {
+    expect(read("src/app/premium/premium.css")).toMatch(/\.pm-root \.pm-enter,[\s\S]*?animation-play-state: running !important;/);
   });
   it("market data is one shared read of the cached global route, not a poller", () => {
     const hook = read("src/modules/premium/lib/useGlobalMarket.ts");

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Fuel, PieChart, TrendingUp, TrendingDown } from "lucide-react";
 import type { PremiumOverview } from "../lib/overview";
 import { useGlobalMarket } from "../lib/useGlobalMarket";
@@ -13,7 +15,7 @@ import { Icon3D } from "./Icon3D";
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const st = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
-function Head({ icon, title, href, link }: { icon: React.ReactNode; title: string; href?: string; link?: string }) {
+export function Head({ icon, title, href, link }: { icon: React.ReactNode; title: string; href?: string; link?: string }) {
   return (
     <div className="pm-card-head">
       <h3>{icon} {title}</h3>
@@ -26,26 +28,61 @@ function Head({ icon, title, href, link }: { icon: React.ReactNode; title: strin
   );
 }
 
-function GoalCard({ goal }: { goal: PremiumOverview["goal"] }) {
-  const pct = goal.target > 0 ? Math.min(1, goal.today / goal.target) : 0;
+const GOALS = [20, 50, 100, 150] as const; // Academy DAILY_GOALS
+
+export function GoalCard({ goal }: { goal: PremiumOverview["goal"] }) {
+  const router = useRouter();
+  const [target, setTarget] = useState(goal.target);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const pct = target > 0 ? Math.min(1, goal.today / target) : 0;
   const r = 42;
   const c = 2 * Math.PI * r;
-  const met = goal.today >= goal.target;
+  const met = goal.today >= target;
+  const save = async (n: number) => {
+    const prev = target;
+    setTarget(n);
+    setEditing(false);
+    setSaving(true);
+    const res = await fetch("/api/academy/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dailyGoal: n }) }).catch(() => null);
+    setSaving(false);
+    if (!res?.ok) setTarget(prev);
+    else router.refresh();
+  };
   return (
-    <section className="pm-card pm-pad pm-insight pm-enter" style={st(8)}>
-      <Head icon={<Icon3D kind="trophy" tone="gold" className="pm-head-art" />} title="Today's Goal" href="/premium/academy" link="Learn" />
-      <div className="pm-goal">
-        <svg viewBox="0 0 100 100" className="pm-goal-ring" role="img" aria-label={`${goal.today} of ${goal.target} XP today`}>
-          <circle cx="50" cy="50" r={r} className="pm-goal-track" />
-          <circle cx="50" cy="50" r={r} className="pm-goal-fill" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
-          <text x="50" y="47" textAnchor="middle" className="pm-goal-num">{Math.round(pct * 100)}%</text>
-          <text x="50" y="62" textAnchor="middle" className="pm-goal-sub">of goal</text>
-        </svg>
-        <div className="min-w-0">
-          <div className="pm-goal-xp"><b>{goal.today}</b> / {goal.target} XP</div>
-          <p className="pm-goal-note">{met ? "Goal met for today. Nice work." : `${goal.target - goal.today} XP to go. One quick lesson usually does it.`}</p>
-        </div>
+    <section className="pm-card pm-pad pm-insight pm-enter" style={st(3)}>
+      <div className="pm-card-head">
+        <h3><Icon3D kind="trophy" tone="gold" className="pm-head-art" /> Today&apos;s Goal</h3>
+        <button type="button" className="pm-link-btn" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
+          {editing ? "Done" : "Edit goal"}
+        </button>
       </div>
+      {editing ? (
+        <div className="pm-goal-edit">
+          <p>XP to earn each day. Lessons and quizzes count.</p>
+          <div className="pm-seg pm-goal-seg" role="radiogroup" aria-label="Daily XP goal">
+            {GOALS.map((g) => (
+              <button key={g} type="button" role="radio" aria-checked={target === g} className={target === g ? "is-on" : ""} onClick={() => save(g)}>
+                {g}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="pm-goal">
+          <svg viewBox="0 0 100 100" className="pm-goal-ring" role="img" aria-label={`${goal.today} of ${target} XP today`}>
+            <circle cx="50" cy="50" r={r} className="pm-goal-track" />
+            <circle cx="50" cy="50" r={r} className="pm-goal-fill" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} />
+            <text x="50" y="47" textAnchor="middle" className="pm-goal-num">{Math.round(pct * 100)}%</text>
+            <text x="50" y="62" textAnchor="middle" className="pm-goal-sub">of goal</text>
+          </svg>
+          <div className="min-w-0">
+            <div className="pm-goal-xp"><b>{goal.today}</b> / {target} XP{saving ? " …" : ""}</div>
+            <p className="pm-goal-note">{met ? "Goal met for today. Nice work." : `${target - goal.today} XP to go. One quick lesson usually does it.`}</p>
+            {!met && <Link href="/premium/academy" className="pm-link-btn">Start a lesson <ArrowRight className="h-4 w-4" /></Link>}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -54,13 +91,13 @@ function fgTone(v: number) {
   return v < 25 ? "extreme-fear" : v < 45 ? "fear" : v <= 55 ? "neutral" : v <= 75 ? "greed" : "extreme-greed";
 }
 
-function PulseCard() {
+export function PulseCard() {
   const m = useGlobalMarket();
   const fg = m?.fearGreed ?? null;
   // Needle angle for a 180deg gauge: -90 (fear) to +90 (greed).
   const angle = fg ? -90 + (Math.max(0, Math.min(100, fg.value)) / 100) * 180 : -90;
   return (
-    <section className="pm-card pm-pad pm-insight pm-enter" style={st(9)}>
+    <section className="pm-card pm-pad pm-insight pm-enter" style={st(9)} id="pulse">
       <Head icon={<Icon3D kind="live" tone="fire" className="pm-head-art" />} title="Market Pulse" />
       <div className="pm-pulse">
         <div className="pm-fg">
@@ -107,7 +144,7 @@ function PulseCard() {
   );
 }
 
-function WeekCard({ week }: { week: PremiumOverview["week"] }) {
+export function WeekCard({ week }: { week: PremiumOverview["week"] }) {
   const max = Math.max(1, ...week.xpByDay);
   return (
     <section className="pm-card pm-pad pm-insight pm-enter" style={st(10)}>
@@ -129,12 +166,3 @@ function WeekCard({ week }: { week: PremiumOverview["week"] }) {
   );
 }
 
-export function InsightRow({ data }: { data: PremiumOverview }) {
-  return (
-    <div className="pm-insights">
-      <GoalCard goal={data.goal} />
-      <PulseCard />
-      <WeekCard week={data.week} />
-    </div>
-  );
-}

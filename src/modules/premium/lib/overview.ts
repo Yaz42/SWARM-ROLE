@@ -6,7 +6,6 @@ import { getSessionUser } from "@/lib/api";
 import { publicImageUrl } from "@/lib/utils";
 import { loadConfig } from "@modules/academy/lib/store";
 import { dayKey, levelFor } from "@modules/academy/lib/engine";
-import { isWaitlistOpen } from "./waitlist";
 import { BANNER_TAG } from "./banner";
 import {
   canOpenPremium, pickContinue, weekDays, weekDots, formatIst, dateTile,
@@ -69,6 +68,36 @@ const getBanners = unstable_cache(
   { revalidate: 3600, tags: [BANNER_TAG] }
 );
 
+/** The team's latest research and alpha, shared by every member: cached 2 minutes. */
+const getResearch = unstable_cache(
+  async () =>
+    prisma.post
+      .findMany({
+        where: { published: true, deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { slug: true, title: true, excerpt: true, category: true, premium: true, createdAt: true },
+      })
+      .then((rows) => rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))),
+  ["premium-research-v1"],
+  { revalidate: 120 }
+);
+
+/** The airdrop / points desk (the same updates as /points), pinned first: cached 2 minutes. */
+const getDesk = unstable_cache(
+  async () =>
+    prisma.pointsUpdate
+      .findMany({
+        where: { published: true },
+        orderBy: [{ pinned: "desc" }, { createdAt: "desc" }],
+        take: 4,
+        select: { id: true, title: true, body: true, kind: true, program: true, url: true, pinned: true, createdAt: true },
+      })
+      .then((rows) => rows.map((r) => ({ ...r, body: r.body.slice(0, 220), createdAt: r.createdAt.toISOString() }))),
+  ["premium-desk-v1"],
+  { revalidate: 120 }
+);
+
 export type OverviewSession = {
   id: string;
   title: string;
@@ -113,12 +142,6 @@ export type PremiumShellData = {
   sessions: OverviewSession[];
   /** Hero images uploaded by staff; null means the built-in art. */
   banner: { light: string | null; dark: string | null };
-  /**
-   * True once onboarding has started (the waitlist closed, 31 Dec 2026). The
-   * waitlist-period extras (sidebar promo card, Learning Paths, Quick Access,
-   * XYZ Labs card) are hidden from then on (owner, 2026-12-04).
-   */
-  onboarded: boolean;
 };
 
 export const getShellData = cache(async (userId: string, isSuperAdmin: boolean, membership: string): Promise<PremiumShellData> => {
@@ -145,7 +168,6 @@ export const getShellData = cache(async (userId: string, isSuperAdmin: boolean, 
     paths: catalog.slice(0, 4).map((c) => ({ title: c.title, slug: c.slug })),
     sessions: sessions.map(toSession),
     banner,
-    onboarded: !isWaitlistOpen(Date.now()),
   };
 });
 
@@ -161,6 +183,10 @@ export type PremiumOverview = {
   week: { xpByDay: number[]; xp: number; lessons: number; activeDays: number };
   continueLesson: ContinueLesson | null;
   paths: { title: string; lessons: number }[];
+  research: Awaited<ReturnType<typeof getResearch>>;
+  /** Research and alpha posts published in the last 7 days. */
+  researchThisWeek: number;
+  desk: Awaited<ReturnType<typeof getDesk>>;
   /** Parts that could not be loaded: their cards say so, the rest still render. */
   failed: string[];
 };
@@ -176,7 +202,7 @@ export async function getPremiumOverview(userId: string, now = Date.now()): Prom
   const today = dayKey(now);
   const week = weekDays(today);
 
-  const [user, profile, progress, certificates, weekXp, catalog, cfg] = await Promise.all([
+  const [user, profile, progress, certificates, weekXp, catalog, cfg, research, desk] = await Promise.all([
     settle(prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }), null, "xp", failed),
     settle(prisma.academyProfile.findUnique({ where: { userId }, select: { xp: true, streak: true, bestStreak: true, dailyGoal: true } }), null, "streak", failed),
     settle(prisma.academyProgress.findMany({ where: { userId }, select: { moduleId: true, completedAt: true } }), [], "progress", failed),
@@ -184,6 +210,8 @@ export async function getPremiumOverview(userId: string, now = Date.now()): Prom
     settle(prisma.academyXp.findMany({ where: { userId, createdAt: { gte: new Date(`${week[0]}T00:00:00Z`) } }, select: { createdAt: true, amount: true } }), [], "week", failed),
     settle(getCatalogLite(), [] as CatalogLite, "catalog", failed),
     settle(loadConfig(), null, "levels", failed),
+    settle(getResearch(), [], "research", failed),
+    settle(getDesk(), [], "desk", failed),
   ]);
 
   const completed = new Map(progress.map((p) => [p.moduleId, p.completedAt.getTime()]));
@@ -213,6 +241,9 @@ export async function getPremiumOverview(userId: string, now = Date.now()): Prom
     certificates,
     continueLesson: pickContinue(catalog, completed),
     paths: catalog.slice(0, 4).map((c) => ({ title: c.title, lessons: c.modules.length })),
+    research,
+    researchThisWeek: research.filter((r) => Date.parse(r.createdAt) >= now - 7 * 86_400_000).length,
+    desk,
     failed,
   };
 }
