@@ -3893,3 +3893,58 @@ select.pm-input { appearance: auto; }
   .pm-onboarded .pm-col { grid-template-rows: 2.8125rem 15.1875rem 5.5625rem 12.5rem; height: auto; }
   .pm-onboarded .pm-rail { grid-template-rows: 10rem 7.8125rem minmax(0, 1fr); height: auto; }
 }
+
+/* ═══ After onboarding: insight row (Today's Goal, Market Pulse, Your Week) ═══ */
+.pm-insights { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8125rem; }
+/* Three across on desktop; below that each card takes the room it needs. */
+@media (min-width: 640px) { .pm-insights { grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); } }
+@media (min-width: 1280px) { .pm-insights { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pm-insight { display: flex; flex-direction: column; }
+.pm-goal { display: flex; flex: 1; align-items: center; gap: 1rem; }
+.pm-goal-ring { width: 7rem; height: 7rem; flex-shrink: 0; transform: rotate(-90deg); }
+.pm-goal-ring text { transform: rotate(90deg); transform-origin: 50px 50px; }
+.pm-goal-track { fill: none; stroke: var(--track); stroke-width: 9; }
+.pm-goal-fill { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 900ms cubic-bezier(.2, .8, .2, 1); }
+.pm-goal-num { font-size: 20px; font-weight: 900; fill: var(--ink); }
+.pm-goal-sub { font-size: 9px; font-weight: 600; fill: var(--ink-3); }
+.pm-goal-xp { font-size: 1rem; font-weight: 700; color: var(--ink-2); }
+.pm-goal-xp b { font-size: 1.75rem; font-weight: 900; color: var(--ink); letter-spacing: -0.03em; }
+.pm-goal-note { margin-top: 0.35rem; font-size: 0.875rem; line-height: 1.45; color: var(--ink-3); }
+
+.pm-pulse { display: flex; flex: 1; align-items: center; gap: 0.7rem; min-width: 0; }
+.pm-fg { position: relative; width: 6.75rem; flex-shrink: 0; }
+.pm-fg-gauge { width: 100%; height: auto; }
+.pm-fg-needle line { stroke: var(--ink); }
+.pm-fg-needle circle { fill: var(--ink); }
+.pm-fg-needle { transition: transform 1s cubic-bezier(.2, .8, .2, 1); }
+.pm-fg-value { margin-top: -0.3rem; text-align: center; line-height: 1.1; }
+.pm-fg-value b { display: block; font-size: 1.5rem; font-weight: 900; }
+.pm-fg-value span { font-size: 0.75rem; font-weight: 700; color: var(--ink-3); }
+.pm-fg-value.extreme-fear b, .pm-fg-value.fear b { color: #e5484d; }
+.pm-fg-value.neutral b { color: #d1a20b; }
+.pm-fg-value.greed b, .pm-fg-value.extreme-greed b { color: #17b26a; }
+.pm-pulse-stats { display: grid; flex: 1; min-width: 0; gap: 0.5rem; }
+.pm-pulse-stats li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; }
+.pm-pulse-stats svg { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--head-icon); }
+.pm-pulse-stats span { flex: 1; min-width: 0; color: var(--ink-3); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-pulse-stats b { font-weight: 800; white-space: nowrap; }
+.pm-pulse-stats .is-up { color: #12a454; }
+.pm-pulse-stats .is-down { color: #e0403a; }
+.dark .pm-pulse-stats .is-up { color: #36d07a; }
+.dark .pm-pulse-stats .is-down { color: #ff6b6b; }
+
+.pm-week-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.pm-week-stats b { display: block; font-size: 1.375rem; font-weight: 900; letter-spacing: -0.03em; }
+.pm-week-stats span { font-size: 0.75rem; font-weight: 600; color: var(--ink-3); }
+.pm-week-bars { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.75rem; min-height: 4.5rem; }
+.pm-week-bars > div { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.pm-week-bar { position: relative; display: flex; flex: 1; width: 100%; max-width: 1.75rem; align-items: flex-end; border-radius: 0.45rem; background: var(--track); overflow: hidden; }
+.pm-week-bar i { display: block; width: 100%; border-radius: 0.45rem; background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  transform-origin: bottom; animation: pm-grow 700ms cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(400ms + var(--i, 0) * 60ms); }
+@keyframes pm-grow { from { transform: scaleY(0); } }
+.pm-week-bars small { font-size: 0.6875rem; font-weight: 700; color: var(--ink-3); }
+.pm-root[data-motion="reduced"] .pm-week-bar i { animation: none; }
+
+@media (min-width: 1280px) and (min-height: 640px) {
+  .pm-onboarded .pm-col { grid-template-rows: 2.8125rem 15.1875rem 5.5625rem 12.5rem 15rem; }
+}

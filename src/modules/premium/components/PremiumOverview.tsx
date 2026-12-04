@@ -1,7 +1,6 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- decorative art is pre-sized WebP in /public/premium; next/image would add Vercel transfer for no gain (cost-check trap 3). */
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Play,
@@ -19,6 +18,8 @@ import { useTickerPoll } from "@modules/markets/lib/useTickerPoll";
 import type { PremiumOverview as Data, OverviewSession } from "../lib/overview";
 import { usePremiumPrefs, setPremiumPrefs } from "../lib/prefs";
 import { Icon3D } from "./Icon3D";
+import { InsightRow } from "./InsightCards";
+import { useGlobalMarket } from "../lib/useGlobalMarket";
 import { Avatar } from "./PremiumShell";
 import { ChartThumb } from "./PremiumIcons";
 
@@ -99,23 +100,8 @@ function Failed({ what }: { what: string }) {
 
 function Ticker() {
   const { coins } = useTickerPoll();
-  const [mcap, setMcap] = useState<{ cap: number; change: number } | null>(
-    null,
-  );
-  useEffect(() => {
-    // One read of the shared, edge-cached market summary (s-maxage=200). No
-    // polling: the market cap does not move enough to be worth a timer here.
-    const ctrl = new AbortController();
-    fetch("/api/markets/global", { signal: ctrl.signal })
-      .then((r) => r.json())
-      .then(
-        (j) =>
-          j?.marketCap > 0 &&
-          setMcap({ cap: j.marketCap, change: Number(j.mcapChange24h) || 0 }),
-      )
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, []);
+  const g = useGlobalMarket();
+  const mcap = g ? { cap: g.marketCap, change: g.mcapChange24h } : null;
   const pick = ["BTC", "ETH", "SOL"].map((s) => ({
     s,
     c: coins?.find((c) => c.symbol.toUpperCase() === s),
@@ -506,6 +492,7 @@ export function PremiumOverview({
         </div>
 
         {/* Waitlist-period extras: gone once onboarding starts (owner, 2026-12-04). */}
+        {onboarded && <InsightRow data={data} />}
         {!onboarded && (
           <div className="pm-row pm-row-2">
             <section className="pm-card pm-pad pm-enter" style={st(8)}>

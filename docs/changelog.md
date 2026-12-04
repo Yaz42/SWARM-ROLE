@@ -66,7 +66,15 @@ changed, components changed, design improvements, performance improvements.
   - After that, cards keep their reference heights rather than stretching.
   - Simulated with the deadline moved into the past: everything hidden, nothing clipped at
     1440, 1366 and 390 px, and the waitlist says "Applications are closed".
-- Tests: `premium-dashboard.test.ts` grows to 44.
+- **After onboarding the freed space holds three real-data cards** (`InsightCards.tsx`):
+  - **Today's Goal:** a ring of today's XP against the member's own daily goal.
+  - **Market Pulse:** a Fear & Greed gauge, the 24h market cap change, BTC dominance and ETH
+    gas.
+  - **Your Week:** XP, lessons and active days, plus a bar per day.
+  - Market data is one shared read of the edge-cached `/api/markets/global`, shared with the
+    ticker, with no poller.
+  - Checked at 8 sizes from 390 to 1920 px in both themes: nothing clipped.
+- Tests: `premium-dashboard.test.ts` grows to 47.
 
 ---
 

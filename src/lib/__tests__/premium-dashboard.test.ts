@@ -345,3 +345,22 @@ describe("waitlist-period extras go away once onboarding starts", () => {
     expect(read("src/app/premium/premium.css")).toMatch(/\.pm-onboarded \.pm-col \{/);
   });
 });
+
+describe("after onboarding, the freed space holds real, useful cards", () => {
+  it("Today's Goal, Market Pulse and Your Week replace the waitlist extras", () => {
+    const ui = read("src/modules/premium/components/PremiumOverview.tsx");
+    expect(ui).toMatch(/\{onboarded && <InsightRow data=\{data\} \/>\}/);
+    const cards = read("src/modules/premium/components/InsightCards.tsx");
+    for (const t of ["Today's Goal", "Market Pulse", "Your Week"]) expect(cards).toContain(t);
+  });
+  it("goal and week come from the member's own Academy data", () => {
+    const src = read("src/modules/premium/lib/overview.ts");
+    expect(src).toMatch(/goal: \{ target: profile\?\.dailyGoal \?\? 50/);
+    expect(src).toMatch(/lessons: progress\.filter\(\(p\) => p\.completedAt\.getTime\(\) >= weekStart\)\.length/);
+  });
+  it("market data is one shared read of the cached global route, not a poller", () => {
+    const hook = read("src/modules/premium/lib/useGlobalMarket.ts");
+    expect(hook).toMatch(/inflight \?\?= fetch\("\/api\/markets\/global"\)/);
+    expect(hook).not.toMatch(/setInterval/);
+  });
+});

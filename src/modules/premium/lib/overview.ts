@@ -155,6 +155,10 @@ export type PremiumOverview = {
   academy: { percent: number; done: number; total: number };
   xp: { community: number; academy: number; level: number; levelName: string; next: number | null; progress: number };
   certificates: number;
+  /** Today's XP against the member's own daily goal (Academy setting). */
+  goal: { target: number; today: number };
+  /** This week, Monday first: XP per day, totals, lessons finished. */
+  week: { xpByDay: number[]; xp: number; lessons: number; activeDays: number };
   continueLesson: ContinueLesson | null;
   paths: { title: string; lessons: number }[];
   /** Parts that could not be loaded: their cards say so, the rest still render. */
@@ -174,10 +178,10 @@ export async function getPremiumOverview(userId: string, now = Date.now()): Prom
 
   const [user, profile, progress, certificates, weekXp, catalog, cfg] = await Promise.all([
     settle(prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }), null, "xp", failed),
-    settle(prisma.academyProfile.findUnique({ where: { userId }, select: { xp: true, streak: true, bestStreak: true } }), null, "streak", failed),
+    settle(prisma.academyProfile.findUnique({ where: { userId }, select: { xp: true, streak: true, bestStreak: true, dailyGoal: true } }), null, "streak", failed),
     settle(prisma.academyProgress.findMany({ where: { userId }, select: { moduleId: true, completedAt: true } }), [], "progress", failed),
     settle(prisma.academyCertificate.count({ where: { userId, status: "issued" } }), 0, "certificates", failed),
-    settle(prisma.academyXp.findMany({ where: { userId, createdAt: { gte: new Date(`${week[0]}T00:00:00Z`) } }, select: { createdAt: true } }), [], "week", failed),
+    settle(prisma.academyXp.findMany({ where: { userId, createdAt: { gte: new Date(`${week[0]}T00:00:00Z`) } }, select: { createdAt: true, amount: true } }), [], "week", failed),
     settle(getCatalogLite(), [] as CatalogLite, "catalog", failed),
     settle(loadConfig(), null, "levels", failed),
   ]);
@@ -188,7 +192,17 @@ export async function getPremiumOverview(userId: string, now = Date.now()): Prom
   const total = published.size;
   const lvl = levelFor(profile?.xp ?? 0, cfg?.levels ?? [{ xp: 0, name: "Learner" }]);
 
+  const xpByDay = week.map((d) => weekXp.filter((x) => dayKey(x.createdAt.getTime()) === d).reduce((n, x) => n + Math.max(0, x.amount), 0));
+  const weekStart = Date.parse(`${week[0]}T00:00:00Z`);
+
   return {
+    goal: { target: profile?.dailyGoal ?? 50, today: xpByDay[week.indexOf(today)] ?? 0 },
+    week: {
+      xpByDay,
+      xp: xpByDay.reduce((a, b) => a + b, 0),
+      lessons: progress.filter((p) => p.completedAt.getTime() >= weekStart).length,
+      activeDays: xpByDay.filter((x) => x > 0).length,
+    },
     streak: {
       days: profile?.streak ?? 0,
       best: profile?.bestStreak ?? 0,
