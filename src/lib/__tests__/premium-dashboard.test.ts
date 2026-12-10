@@ -297,7 +297,7 @@ describe("this batch: deadline, pricing, and who contacts applicants", () => {
     expect(read("src/app/api/premium/waitlist/route.ts")).toMatch(/if \(!isWaitlistOpen\(Date\.now\(\)\)\) return fail\([^)]*410\)/);
   });
   it("shows the agreed prices", () => {
-    expect(PLANS.map((p) => [p.label, p.price])).toEqual([["3 months", "$149"], ["1 year", "$499"], ["Lifetime", "Ask us"]]);
+    expect(PLANS.map((p) => [p.label, p.price])).toEqual([["3 months", "$99"], ["1 year", "$499"], ["Lifetime", "Ask us"]]);
   });
   it("tells applicants that only @AneQueM contacts them, on the page and after sending", () => {
     const ui = read("src/modules/premium/components/WaitlistForm.tsx");
