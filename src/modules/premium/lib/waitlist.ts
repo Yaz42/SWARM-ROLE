@@ -33,7 +33,7 @@ export const isWaitlistOpen = (now: number) => now <= WAITLIST_CLOSES_AT;
 export const daysLeft = (now: number) => (isWaitlistOpen(now) ? Math.max(1, Math.ceil((WAITLIST_CLOSES_AT - now) / 86_400_000)) : 0);
 
 export const PLANS = [
-  { v: "quarter", label: "3 months", price: "$149", note: "Try Premium for a quarter" },
+  { v: "quarter", label: "3 months", price: "$99", note: "Try Premium for a quarter" },
   { v: "year", label: "1 year", price: "$499", note: "Best value for the year ahead" },
   { v: "lifetime", label: "Lifetime", price: "Ask us", note: "Discussed one to one" },
 ] as const;
